@@ -2,8 +2,28 @@
 
 set -e
 
-WORKSPACE="$HOME/rover_2026_ws"
-UNITY_PROJECT="$HOME/UnityProjects/MarsRoverFrontend"
+# Automatically locate the repository root
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+# Allow developers to configure their ROS 2 workspace
+WORKSPACE="${WORKSPACE:-$HOME/rover_2026_ws}"
+
+# Use the Unity project included in this repository
+UNITY_PROJECT="${UNITY_PROJECT:-$REPO_ROOT/unity/MarsRoverFrontend}"
+
+# Validate required paths
+if [ ! -f "$WORKSPACE/install/setup.bash" ]; then
+    echo "Error: ROS 2 workspace is missing or has not been built."
+    echo "Workspace: $WORKSPACE"
+    exit 1
+fi
+
+if [ ! -d "$UNITY_PROJECT/Assets" ]; then
+    echo "Error: Unity project was not found."
+    echo "Unity project: $UNITY_PROJECT"
+    exit 1
+fi
 
 source /opt/ros/jazzy/setup.bash
 source "$WORKSPACE/install/setup.bash"
@@ -94,13 +114,23 @@ if [ -z "$JOY_PID" ]; then
     echo "Warning: joy_to_drive was not found."
 fi
 
-# Open Unity project
+## Open Unity project
 echo "[4/4] Opening Unity..."
 
-if command -v unityhub >/dev/null 2>&1; then
-    unityhub --projectPath "$UNITY_PROJECT" >/dev/null 2>&1 &
+# Detect the required Unity Editor version
+UNITY_VERSION=$(awk '/^m_EditorVersion:/ {print $2}' \
+    "$UNITY_PROJECT/ProjectSettings/ProjectVersion.txt")
+
+# Allow developers to override the Unity Editor path
+UNITY_EDITOR="${UNITY_EDITOR:-$HOME/Unity/Hub/Editor/$UNITY_VERSION/Editor/Unity}"
+
+if [ -x "$UNITY_EDITOR" ]; then
+    echo "Launching Unity Editor $UNITY_VERSION..."
+    "$UNITY_EDITOR" -projectPath "$UNITY_PROJECT" \
+        > /tmp/mars_rover_unity.log 2>&1 &
 else
-    echo "Unity Hub was not found."
+    echo "Warning: Unity Editor was not found."
+    echo "Expected location: $UNITY_EDITOR"
     echo "Please open Unity manually:"
     echo "$UNITY_PROJECT"
 fi

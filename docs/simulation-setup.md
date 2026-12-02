@@ -35,7 +35,9 @@ The current implementation has been tested with:
 - Ubuntu 24.04 LTS
 - ROS 2 Jazzy
 - Gazebo Harmonic
-- Unity 6
+- Unity 6 (6000.6.10f1)
+- GNOME Terminal
+- Git
 - Unity ROS–TCP Connector
 - ROS–TCP Endpoint
 - Python 3
@@ -145,9 +147,43 @@ The script performs the following actions:
 1. Starts the Gazebo simulation if a Gazebo server is not already running.
 2. Starts the ROS–TCP Endpoint if port 10000 is not already listening.
 3. Pauses the joystick controller to avoid conflicting movement commands.
-4. Opens the Unity project.
+4. Automatically detects the required Unity Editor version and launches the repository's Unity project directly.
 
-The script currently expects the ROS 2 workspace at `~/rover_2026_ws` and the Unity project at `~/UnityProjects/MarsRoverFrontend`.
+The startup script automatically detects the repository location and
+opens the Unity project included in the capstone repository.
+
+### Default Configuration
+
+- ROS 2 workspace: `~/rover_2026_ws`
+- Unity project: `unity/MarsRoverFrontend/`
+- Unity Editor version: Automatically detected from `ProjectSettings/ProjectVersion.txt`.
+
+### Custom Installation Paths
+
+Developers can specify a different ROS 2 workspace location:
+
+```bash
+WORKSPACE="$HOME/my_rover_ws" ./scripts/start_mars_rover.sh
+```
+
+Developers can also specify a different Unity Editor installation path:
+
+```bash
+UNITY_EDITOR="/path/to/Editor/Unity" ./scripts/start_mars_rover.sh
+```
+
+These settings can be overridden without modifying the startup script.
+
+### Troubleshooting
+
+If Unity Editor fails to launch, inspect the startup log:
+
+```bash
+cat /tmp/mars_rover_unity.log
+```
+
+The first Unity launch may take several minutes while Unity imports
+assets and resolves package dependencies.
 
 To launch:
 
@@ -174,13 +210,20 @@ The following functionality has been verified:
 - WASD inputs move the rover in Gazebo.
 - Releasing the movement key stops the rover.
 - The startup script successfully launches the complete simulation from a clean state.
+- The startup script automatically detects the repository location.
+- ROS 2 workspace and Unity Editor paths are configurable.
+- Unity Editor launches directly without requiring Unity Hub to open the project.
+- The Unity project stored in the capstone repository has been successfully tested with Gazebo.
+- The updated startup script has passed Bash syntax validation and a clean startup test.
 
 ## 8. Known Limitations
 
 - Unity currently provides keyboard controls but does not display a synchronized rover model.
 - Rover position and orientation are not yet synchronized from Gazebo to Unity.
 - Camera visualization in Unity has not yet been implemented.
-- The startup script uses local directory conventions and requires adjustment for other development environments.
+- The startup script currently targets Ubuntu 24.04 with ROS 2 Jazzy and GNOME Terminal.
+- The updated startup process has been verified on the development machine but requires independent testing by other team members.
+- External dependency versions are not fully pinned, which may affect reproducibility across development environments.
 - The external rover repository and ROS 2 dependencies must be installed separately.
 
 ## 9. Next Development Milestone
