@@ -13,6 +13,8 @@
 //   A / D   turn left / right
 //   W + A etc. work together
 //   Space   stop immediately
+//   R       reset: put the rover back at the spawn point, upright
+//           (needs the set_pose bridge running in another terminal)
 
 using System;
 using System.Globalization;
@@ -29,15 +31,25 @@ public class RoverTeleop : MonoBehaviour
     public string topic = "/cmd_vel";
 
     [Header("Top speed (fraction of max: 1.0 = 3.7 m/s or 4 rad/s)")]
-    [Range(0f, 1f)] public float maxLinear = 0.3f;    // about 1.1 m/s
-    [Range(0f, 1f)] public float maxAngular = 0.3f;   // about 1.2 rad/s
+    [Range(0f, 1f)] public float maxLinear = 1f;      // about 3.7 m/s
+    [Range(0f, 1f)] public float maxAngular = 1f;     // about 4 rad/s
 
     [Header("Smoothing (how fast speed changes, fraction per second)")]
-    public float linearAccel = 0.3f;    // about 1 s to reach top speed
-    public float angularAccel = 0.5f;   // about 0.6 s to reach top speed
+    public float linearAccel = 0.3f;    // about 2 s to reach top speed
+    public float angularAccel = 0.3f;   // about 2 s to reach top speed
 
     [Header("Publishing")]
     public float publishHz = 20f;
+
+    [Header("Reset (R key): where to put the rover back")]
+    // Gazebo service that moves a model. "empty" is the world name in
+    // rubicon_model.sdf and rover_empty.sdf.
+    public string setPoseService = "/world/empty/set_pose";
+    public string modelName = "rover";
+    // Same spawn point as gazebo_drive.launch.py. Use z = 0.5 on the flat world.
+    public float resetX = -8.8f;
+    public float resetY = -1.96f;
+    public float resetZ = 4.5f;
 
     private ClientWebSocket ws;
     private CancellationTokenSource cts;
@@ -48,6 +60,7 @@ public class RoverTeleop : MonoBehaviour
     private string status = "not connected";
     private int sentCount = 0;          // how many publish messages actually went out
     private string lastReply = "(none)"; // last message rosbridge sent back to us
+    private bool resetPending = false;   // R was pressed, reset not sent yet
 
     // Runs once when you press Play.
     async void Start()
@@ -106,6 +119,20 @@ public class RoverTeleop : MonoBehaviour
             angular = 0f;
         }
 
+        // R: stop, then ask Gazebo to move the rover back to the spawn point.
+        if (Input.GetKeyDown(KeyCode.R))
+        {
+            linear = 0f;
+            angular = 0f;
+            resetPending = true;
+        }
+        if (resetPending && !sending && ws != null && ws.State == WebSocketState.Open)
+        {
+            resetPending = false;
+            SendReset();
+            return;   // skip this frame's drive message so the two sends don't overlap
+        }
+
         // 3. Send to ROS publishHz times per second.
         if (Time.time >= nextPublishTime)
         {
@@ -130,6 +157,25 @@ public class RoverTeleop : MonoBehaviour
         if (sentCount == 0) Debug.Log("[RoverTeleop] first publish: " + json);
         await Send(json);
         sentCount++;
+    }
+
+    // Ask Gazebo (through rosbridge) to teleport the rover to the reset point,
+    // upright and facing the default direction.
+    async void SendReset()
+    {
+        string x = resetX.ToString("F3", CultureInfo.InvariantCulture);
+        string y = resetY.ToString("F3", CultureInfo.InvariantCulture);
+        string z = resetZ.ToString("F3", CultureInfo.InvariantCulture);
+        // entity.type 2 = MODEL (ros_gz_interfaces/msg/Entity)
+        string json =
+            "{\"op\":\"call_service\",\"id\":\"rover_reset\"," +
+            "\"service\":\"" + setPoseService + "\"," +
+            "\"type\":\"ros_gz_interfaces/srv/SetEntityPose\"," +
+            "\"args\":{\"entity\":{\"name\":\"" + modelName + "\",\"type\":2}," +
+            "\"pose\":{\"position\":{\"x\":" + x + ",\"y\":" + y + ",\"z\":" + z + "}," +
+            "\"orientation\":{\"x\":0.0,\"y\":0.0,\"z\":0.0,\"w\":1.0}}}}";
+        Debug.Log("[RoverTeleop] reset request: " + json);
+        await Send(json);
     }
 
     // Print every message rosbridge sends back to the Unity Console.
@@ -181,7 +227,7 @@ public class RoverTeleop : MonoBehaviour
         GUI.Label(new Rect(10, 30, 800, 25),
             "linear " + linear.ToString("F2", CultureInfo.InvariantCulture) +
             "   angular " + angular.ToString("F2", CultureInfo.InvariantCulture) +
-            "      WASD to drive, Space to stop");
+            "      WASD to drive, Space to stop, R to reset");
         GUI.Label(new Rect(10, 50, 800, 25), "messages sent: " + sentCount);
         GUI.Label(new Rect(10, 70, 1200, 25), "last reply from rosbridge: " + lastReply);
     }

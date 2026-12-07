@@ -337,6 +337,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 621e8ea73d369f62382f423c348d005d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  rosbridgeUrl: ws://localhost:9090
+  topic: /cmd_vel
+  maxLinear: 1
+  maxAngular: 1
+  linearAccel: 0.3
+  angularAccel: 0.3
+  publishHz: 20
+  setPoseService: /world/empty/set_pose
+  modelName: rover
+  resetX: -8.8
+  resetY: -1.96
+  resetZ: 4.5
 --- !u!4 &1296795571
 Transform:
   m_ObjectHideFlags: 0
