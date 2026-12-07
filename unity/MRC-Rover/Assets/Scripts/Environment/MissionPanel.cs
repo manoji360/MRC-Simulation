@@ -31,20 +31,43 @@ namespace MRC.Environment
         /// <summary>Planned (not yet sent) waypoints, in world coordinates so teleports don't move them.</summary>
         public List<Vector3> Planned { get; } = new List<Vector3>();
 
+        /// <summary>Whether the panel window is shown (M toggles).</summary>
         bool visible = true;
+        /// <summary>When true, left-clicking the ground adds a waypoint.</summary>
         bool clickToAdd = true;
+        /// <summary>Route speed chosen on the slider (m/s).</summary>
         float speed = 1.0f;
-        string xText = "5", yText = "0";
+        /// <summary>Text of the x field (odom frame, m).</summary>
+        string xText = "5";
+        /// <summary>Text of the y field (odom frame, m).</summary>
+        string yText = "0";
+        /// <summary>Last message shown to the user in the panel.</summary>
         string feedback = "";
+        /// <summary>Window rectangle of the panel.</summary>
         Rect window = new Rect(0, 10, 330, 10);   // x set on first draw (right edge); height auto
+        /// <summary>True once the window has been moved to the right edge of the screen.</summary>
         bool placed;
+        /// <summary>Scroll position of the waypoint list.</summary>
         Vector2 listScroll;
+        /// <summary>Style used for the world-space waypoint labels.</summary>
         GUIStyle label;
 
+        /// <summary>Markers drawn at the planned waypoints.</summary>
         readonly List<GameObject> plannedMarkers = new List<GameObject>();
+        /// <summary>Markers drawn at the driver's active route.</summary>
         readonly List<GameObject> activeMarkers = new List<GameObject>();
-        LineRenderer plannedLine, activeLine;
-        Material plannedMat, activeMat, targetMat, doneMat;
+        /// <summary>Yellow line through the planned route.</summary>
+        LineRenderer plannedLine;
+        /// <summary>Cyan line through the driver's active route.</summary>
+        LineRenderer activeLine;
+        /// <summary>Material of planned markers.</summary>
+        Material plannedMat;
+        /// <summary>Material of active-route markers.</summary>
+        Material activeMat;
+        /// <summary>Material of the current target marker.</summary>
+        Material targetMat;
+        /// <summary>Material of already reached markers.</summary>
+        Material doneMat;
 
         /// <summary>Attach to the bridge, rover and camera; create the route lines.</summary>
         public void Init(RosRoverBridge ros, RoverRig rig, Camera cam)
@@ -63,6 +86,7 @@ namespace MRC.Environment
         /// <summary>False once the bridge or rover is gone (e.g. after scripts were recompiled during Play mode).</summary>
         bool Ready => Ros != null && Rig != null && Rig.Root != null;
 
+        /// <summary>Handles the M toggle, ground clicks and redraws the route lines.</summary>
         void Update()
         {
             if (!Ready) return;
@@ -80,6 +104,7 @@ namespace MRC.Environment
         }
 
         // ---------- world drawing ----------
+        /// <summary>Refreshes the markers and lines for the planned and active routes.</summary>
         void UpdateDrawing()
         {
             // Planned route: rover -> planned points (yellow).
@@ -109,6 +134,7 @@ namespace MRC.Environment
             SetLine(activeLine, active);
         }
 
+        /// <summary>Makes `markers` hold exactly `count` markers using `material`.</summary>
         void Sync(List<GameObject> markers, int count, Material material)
         {
             while (markers.Count < count)
@@ -124,6 +150,7 @@ namespace MRC.Environment
             for (int i = 0; i < markers.Count; i++) markers[i].SetActive(i < count);
         }
 
+        /// <summary>Puts a marker at a ground point with the given material.</summary>
         static void Place(GameObject marker, Vector3 ground, Material material)
         {
             marker.transform.position = ground + Vector3.up * (MarkerHeight / 2f);
@@ -131,6 +158,7 @@ namespace MRC.Environment
             if (r.sharedMaterial != material) r.sharedMaterial = material;
         }
 
+        /// <summary>Creates a thin line renderer with the given name and colour.</summary>
         LineRenderer MakeLine(string name, Color color)
         {
             var line = new GameObject(name).AddComponent<LineRenderer>();
@@ -143,6 +171,7 @@ namespace MRC.Environment
             return line;
         }
 
+        /// <summary>Sets a line renderer to run through the given points.</summary>
         static void SetLine(LineRenderer line, List<Vector3> points)
         {
             line.positionCount = points.Count;
@@ -150,6 +179,7 @@ namespace MRC.Environment
         }
 
         // ---------- ground queries ----------
+        /// <summary>True if the collider belongs to the rover (such clicks are ignored).</summary>
         bool IsRover(Collider c) => Rig.Robot != null && c.transform.IsChildOf(Rig.Robot.transform);
 
         /// <summary>Nearest non-rover surface under a screen point.</summary>
@@ -173,6 +203,7 @@ namespace MRC.Environment
         }
 
         // ---------- panel ----------
+        /// <summary>Draws the panel window and the waypoint labels.</summary>
         void OnGUI()
         {
             if (!Ready) return;
@@ -191,6 +222,7 @@ namespace MRC.Environment
             for (int i = 0; i < Ros.ActiveRoute.Count; i++) Tag(OnGround(Ros.OdomToWorld(Ros.ActiveRoute[i])), $"{i + 1}", "cyan");
         }
 
+        /// <summary>Draws a text label at a world position in the given colour.</summary>
         void Tag(Vector3 world, string text, string color)
         {
             Vector3 s = Cam.WorldToScreenPoint(world + Vector3.up * (MarkerHeight + 0.4f));
@@ -198,6 +230,7 @@ namespace MRC.Environment
             GUI.Label(new Rect(s.x - 10, Screen.height - s.y - 10, 40, 20), $"<b><color={color}>{text}</color></b>", label);
         }
 
+        /// <summary>Contents of the panel window (buttons, slider, waypoint list).</summary>
         void DrawWindow(int id)
         {
             Vector2 here = Ros.WorldToOdom(Rig.Root.transform.position);
@@ -293,6 +326,7 @@ namespace MRC.Environment
         void MoveArm(string pose) =>
             feedback = Rig.SetArmPose(pose) ? $"Arm -> {pose}." : $"No '{pose}' pose in the manifest.";
 
+        /// <summary>Publishes a route of odom-frame points with the chosen speed, and reports it in the panel.</summary>
         void Send(List<Vector2> odomPoints, string message)
         {
             if (!Ros.Connected) { feedback = "Not connected to ROS - is the ros2 launch running?"; return; }
@@ -301,6 +335,7 @@ namespace MRC.Environment
             feedback = message;
         }
 
+        /// <summary>Publishes a pause, resume or stop command to /mission/command.</summary>
         void Command(string command)
         {
             if (!Ros.Connected) { feedback = "Not connected to ROS - is the ros2 launch running?"; return; }
@@ -308,6 +343,7 @@ namespace MRC.Environment
             feedback = $"Sent '{command}'.";
         }
 
+        /// <summary>Parses a number typed in a text field (invariant culture).</summary>
         static bool TryParse(string s, out float value) =>
             float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && float.IsFinite(value);
     }

@@ -23,13 +23,20 @@ namespace MRC.Feasibility.Tests
         /// CoordinatesMatchManifest: the arm hangs on stiff but not rigid position drives.</summary>
         const float PositionTolerance = 0.02f;
 
+        /// <summary>Robot variant under test (set by the run script).</summary>
         static string variant;
+        /// <summary>Pipeline manifest of the variant.</summary>
         static JObject manifest;
+        /// <summary>Imported robot prefab.</summary>
         static GameObject prefab;
+        /// <summary>Measurements collected for results JSON.</summary>
         static JObject results;
+        /// <summary>Rover currently under test.</summary>
         RoverRig rig;
+        /// <summary>Physics simulation mode to restore after the tests.</summary>
         SimulationMode previousMode;
 
+        /// <summary>Loads the manifest and prefab once before the tests.</summary>
         [OneTimeSetUp]
         public void LoadRobot()
         {
@@ -37,6 +44,7 @@ namespace MRC.Feasibility.Tests
             results = new JObject { ["variant"] = variant, ["dt"] = Dt };
         }
 
+        /// <summary>Writes the collected results to the variant's results folder.</summary>
         [OneTimeTearDown]
         public void SaveResults()
         {
@@ -58,6 +66,7 @@ namespace MRC.Feasibility.Tests
                 Assert.Ignore("Manifest has no 'stow' arm pose; re-run prepare with urdf-pipeline/config/osu_rover.json.");
         }
 
+        /// <summary>Destroys the rover and restores the physics mode.</summary>
         [TearDown]
         public void Cleanup()
         {
@@ -66,7 +75,9 @@ namespace MRC.Feasibility.Tests
             Physics.simulationMode = previousMode;
         }
 
+        /// <summary>Rounds to `digits` decimals for the results file.</summary>
         static float R(float v, int digits = 3) => (float)System.Math.Round(v, digits);
+        /// <summary>Reads a [x, y, z] JSON array as a Vector3.</summary>
         static Vector3 V3(JToken t) => new Vector3((float)t[0], (float)t[1], (float)t[2]);
 
         /// <summary>Longest trapezoidal-profile move time (s) from the current targets to the pose.</summary>

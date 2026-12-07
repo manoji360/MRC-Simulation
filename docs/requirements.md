@@ -2,48 +2,53 @@
 
 ## Problem statement
 
-The project is still in the early planning phase and does not yet have a completed rover simulation or production implementation. The immediate goal is to define a clear technical direction, scope, and repository structure for a Unity-first Mars rover prototype before building any gameplay or simulation logic.
+University rover teams find autonomy bugs late, during field trials. We are building a simulation environment where a team can drive a simulated version of their rover through a ROS 2 interface, on realistic terrain, before field testing. The first user is the OSU Robotics Club and its rover URDF. We build the environment and its interfaces; we do not build or judge navigation algorithms.
 
 ## Functional requirements
 
-1. The repository shall capture the product goals and constraints for a Mars rover simulation.
-   - Acceptance criterion: the project documentation clearly explains the target use case and planned user value.
-2. The system design shall prioritize a Unity-based prototype workflow.
-   - Acceptance criterion: the design documents identify Unity as the primary implementation tool at this stage.
-3. The project shall document the high-level simulation scope and deferred work.
-   - Acceptance criterion: the requirements and design files identify what is in scope, what is deferred, and what is intentionally not yet implemented.
-4. The repo shall include clear review and contribution guidance.
-   - Acceptance criterion: the contribution guide states how changes are tracked, reviewed, and merged.
-5. The repository shall maintain a CI safety net for documentation and scaffolding health.
-   - Acceptance criterion: the automated test suite checks that mandatory project files exist and remain aligned with the repo direction.
+1. The simulator shall import the OSU rover from its URDF without editing the source files.
+   - Acceptance: imported link poses match the URDF within 1 mm and 0.5 degrees; total mass within 1% (PlayMode tests `CoordinatesMatchManifest`, `MassMatchesUrdf`).
+2. The rover shall be drivable on a test course and desert terrain with realistic drive limits.
+   - Acceptance: settles on ground, drives straight within 30% of the commanded distance, crosses the 10 and 20 degree ramps, steps, rubble and rough ground.
+3. Autonomy software shall command the rover and read its state through ROS 2 topics only.
+   - Acceptance (RFC gate 4): a scripted `/cmd_vel` moves the rover, silence stops it, and `/odom` arrives with agreed types, frames and timestamps, verified by a headless run. **Not yet met.**
+4. A removed or broken stream shall be reported as a failure, not passed silently.
+   - Acceptance: missing ROS connection fails the test; rover stops after 0.5 s without `/cmd_vel`.
+5. A teammate other than the lead shall be able to set up and extend the scene from the written instructions.
+   - Acceptance (RFC gates 1 and 7): second teammate launches the baseline and edits one obstacle. **Not yet met.**
+6. The repository shall have a CI safety net.
+   - Acceptance: `pytest -q` (pipeline tests, ROS controller tests, repo checks, doc coverage) passes on every pull request and on `main`.
 
 ## Non-functional requirements
 
-- The repository must support early-stage collaboration without claiming a production system that does not exist yet.
-- The project must remain easy to understand for new contributors and reviewers.
-- Documentation must be clear, explicit, and consistent with the project’s current status.
-- The setup must remain lightweight enough to use during the early planning phase.
+- Performance: agreed scene and sensors run 10 minutes at real time on a recorded computer (gate 6). Physics alone is 50.6 times real time.
+- Repeatability: PhysX enhanced determinism, so test runs can be compared.
+- Documentation: every Python and C# symbol has a description (enforced).
+- Honesty: docs never claim a passing gate, deployment or measured value without a result file or commit.
 
 ## Constraints
 
-- The project is not yet implementing a full simulator, game, or ROS/Gazebo runtime.
-- The team prefers Unity for prototype development and visualization instead of Gazebo for the first milestone.
-- Because the project is in the starting phase, the repository must describe the intended direction without overstating implementation maturity.
+- **Rover assets.** The URDF and meshes belong to the OSU Robotics Club. They stay out of git; a public release needs the club's written permission.
+- **Unity limits.** 65,535 vertices per mesh (16-bit indices) and 64 links per articulation. The rover has 9 oversized meshes and 55 links, so the pipeline must split and collapse.
+- **Unity licence.** Editor eligibility is unconfirmed; failure makes Gazebo the fallback.
+- **Platform.** Unity 6000.3.28f1 on Windows; ROS 2 Jazzy on Ubuntu 24.04 under WSL2 with mirrored networking. The bridge listens on `127.0.0.1:10000` only.
+- **Data.** Terrain is procedural, not survey data. Many physics inputs are assumptions ([assumed-data.md](assumed-data.md)).
+- **Timeline.** Working simulator by the end of winter term 2027; walking skeleton deployed by fall week 10.
 
 ## Success metrics
 
-- All required planning documents are present and internally consistent.
-- Contributors can clone the repo and run the repository checks without additional setup beyond the standard Python environment.
-- The project status is clear to reviewers and future contributors from the README and design docs.
+- RFC 0001 gates 1 to 7 pass (currently: 2 and 3 passed, 5 partial, 1, 4, 6, 7 open).
+- Algorithm teams can drive the simulated rover through ROS 2 topics alone.
+- A teammate other than the lead can extend the scene.
 
 ## Non-goals
 
-- Delivering a full rover simulation in the current checkpoint
-- Implementing Gazebo-based world setup or ROS interfaces
-- Claiming deployment, gameplay production readiness, or a completed simulation system
+- Navigation or autonomy algorithms, or judging their quality
+- Validated tyre-soil physics, or survey-accurate terrain
+- Cloud hosting or public distribution in this phase
 
 ## Open questions
 
-- What exact gameplay or simulation loop should the Unity prototype demonstrate first?
-- Which Mars rover behaviors should be prioritized in the first playable milestone?
-- What team responsibilities and review steps are needed before a production implementation begins?
+- Which sensors are needed first, and which topics do algorithm teams expect?
+- Which computer is the recorded reference for the performance gate?
+- Is the club's written permission needed for a team-internal demo, or only for public release?

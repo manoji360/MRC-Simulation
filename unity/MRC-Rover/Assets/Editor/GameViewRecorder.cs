@@ -32,6 +32,7 @@ public static class GameViewRecorder
     /// <summary>True while a recording is running.</summary>
     public static bool IsRecording => controller != null && controller.IsRecording();
 
+    /// <summary>Registers the F9 start/stop hook when the editor loads.</summary>
     static GameViewRecorder()
     {
         // F9 is read by RoverHud.Update (player loop): Game view key presses don't reach editor callbacks.
@@ -120,5 +121,6 @@ public static class GameViewRecorder
         Debug.Log($"Recording saved: {currentFile}");
     }
 
+    /// <summary>Largest even number not above n (video encoders need even frame sizes), at least 2.</summary>
     static int Even(int n) => Mathf.Max(2, n - (n % 2));
 }

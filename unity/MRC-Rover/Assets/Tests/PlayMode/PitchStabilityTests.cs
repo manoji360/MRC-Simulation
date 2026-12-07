@@ -17,17 +17,25 @@ namespace MRC.Feasibility.Tests
     [Explicit("Sweep for investigating tip-over; run with -testFilter PitchStabilityTests")]
     public class PitchStabilityTests
     {
+        /// <summary>Physics time step (s).</summary>
         static readonly float Dt = PhysicsTuning.Timestep;
         /// <summary>Tilt (deg) above which the rover counts as tipped over.</summary>
         const float TippedDegrees = 60f;
 
+        /// <summary>Robot variant under test (set by the run script).</summary>
         static string variant;
+        /// <summary>Pipeline manifest of the variant.</summary>
         static JObject manifest;
+        /// <summary>Imported robot prefab.</summary>
         static GameObject prefab;
+        /// <summary>Measurements collected for results JSON.</summary>
         static JObject results;
+        /// <summary>Rover currently under test.</summary>
         RoverRig rig;
+        /// <summary>Physics simulation mode to restore after the tests.</summary>
         SimulationMode previousMode;
 
+        /// <summary>Loads the manifest and prefab once before the tests.</summary>
         [OneTimeSetUp]
         public void LoadRobot()
         {
@@ -35,12 +43,14 @@ namespace MRC.Feasibility.Tests
             results = new JObject { ["variant"] = variant, ["dt"] = Dt, ["physics_settings"] = PhysicsTuning.Describe() };
         }
 
+        /// <summary>Writes the collected results to the variant's results folder.</summary>
         [OneTimeTearDown]
         public void SaveResults()
         {
             if (results != null) FeasibilityPaths.WriteResult(variant, "pitch.json", results);
         }
 
+        /// <summary>Spawns a fresh rover on flat ground before each test.</summary>
         [SetUp]
         public void Spawn()
         {
@@ -48,6 +58,7 @@ namespace MRC.Feasibility.Tests
             Physics.simulationMode = SimulationMode.Script;
         }
 
+        /// <summary>Destroys the rover and restores the physics mode.</summary>
         [TearDown]
         public void Cleanup()
         {
@@ -69,19 +80,39 @@ namespace MRC.Feasibility.Tests
             rig.Simulate(Mathf.RoundToInt(5f / Dt), Dt);
         }
 
+        /// <summary>Rounds to `digits` decimals for the results file.</summary>
         static float R(float v, int digits = 3) => (float)System.Math.Round(v, digits);
 
+        /// <summary>Rover heading projected on the horizontal plane.</summary>
         Vector3 Forward() => Vector3.ProjectOnPlane(rig.Root.transform.forward, Vector3.up).normalized;
+        /// <summary>Forward speed of the rover body (m/s).</summary>
         float Speed() => Vector3.Dot(rig.Root.linearVelocity, Forward());
+        /// <summary>Body pitch angle (degrees, nose-up positive).</summary>
         float Pitch() => Mathf.DeltaAngle(0f, rig.Root.transform.eulerAngles.x);
+        /// <summary>Names of the suspension (bogie) joints that have a body.</summary>
         IEnumerable<string> Bogies() => rig.JointsWithRole("suspension").Where(j => rig.JointBody(j) != null);
 
         /// <summary>Measurements over one phase of a run.</summary>
         class Track
         {
-            public float PeakPitch, PeakTilt, PeakDecel, PeakAccel, MinSpeed = float.MaxValue, MaxSpeed = float.MinValue;
+            /// <summary>Largest pitch change from the start (degrees).</summary>
+            public float PeakPitch;
+            /// <summary>Largest tilt from upright (degrees).</summary>
+            public float PeakTilt;
+            /// <summary>Largest deceleration of the body (m/s²).</summary>
+            public float PeakDecel;
+            /// <summary>Largest acceleration of the body (m/s²).</summary>
+            public float PeakAccel;
+            /// <summary>Lowest forward speed seen (m/s).</summary>
+            public float MinSpeed = float.MaxValue;
+            /// <summary>Highest forward speed seen (m/s).</summary>
+            public float MaxSpeed = float.MinValue;
+            /// <summary>Min and max angle seen per bogie joint (degrees).</summary>
             public readonly Dictionary<string, (float min, float max)> Bogie = new Dictionary<string, (float, float)>();
-            public bool Tipped, NaN;
+            /// <summary>True if the rover tipped over.</summary>
+            public bool Tipped;
+            /// <summary>True if any value became NaN.</summary>
+            public bool NaN;
         }
 
         /// <summary>Step `seconds`, tracking pitch change from `pitch0`, tilt, body accel and bogie angles; stop early when tipped.</summary>
@@ -111,6 +142,7 @@ namespace MRC.Feasibility.Tests
             return t;
         }
 
+        /// <summary>Converts a track into the JSON written to the results.</summary>
         JObject Describe(Track t) => new JObject
         {
             ["tipped"] = t.Tipped, ["nan"] = t.NaN,
