@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This repository is in its initial planning stage. Use [CONTRIBUTING.md](CONTRIBUTING.md) for the current contribution workflow and repository expectations.
+This file points at the shared project docs. Use [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution workflow and verification commands, [README.md](README.md) for the quickstart, and [docs/design.md](docs/design.md) for the architecture.
 
 ## Current project status
 
