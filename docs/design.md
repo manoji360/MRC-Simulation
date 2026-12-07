@@ -53,7 +53,7 @@ Interface (documented in [ros2/README.md](../ros2/README.md)): `/cmd_vel` (`Twis
 
 **Owner of the infrastructure.** Manoji Kumaar (project lead) owns the workstation, the Unity licence session and the WSL2 setup. *TBD: record the second teammate who will reproduce setup (RFC gate 1).*
 
-**Who agreed.** Mentor agreement: *TBD, not yet recorded.* The earlier plan was to raise it with the mentor by 2026-11-15; the outcome has not been written down. Record the date and the mentor's name in [risks.md](risks.md) once confirmed.
+**Who agreed.** The team has no mentor, so the project partner, Jared A. Northrop (OSU Robotics Club contact), is the person to agree this target. He has seen the prototype running at the club presentation on 2026-11-28. He has no formal role beyond suggesting and setting requirements, which are adjusted as the project progresses. His explicit agreement to this production target is not recorded; it is listed in [risks.md](risks.md) as an open prerequisite.
 
 **Who outside the team runs it.** *TBD: confirm whether an OSU Robotics Club member will run it on their own machine.*
 

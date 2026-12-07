@@ -21,3 +21,6 @@ MRC-Rover/TestResults*.xml
 
 # Videos from Unity Recorder (F9 in Play mode)
 MRC-Rover/[Rr]ecordings/
+
+# Windows player build (unity/build_standalone.ps1)
+dist/

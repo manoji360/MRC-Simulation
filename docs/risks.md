@@ -9,7 +9,7 @@ Updated 2026-12-06. Owners are roles; replace with names where the board lists t
 | 3 | CI covers Python only. Unity PlayMode and ROS runs are manual, so regressions in physics can merge unseen. | Quality owner | Open | `pytest -q` passes locally (70 tests) after the 64 missing C# descriptions were added on 2026-12-06; confirm on a CI run. Record PlayMode results under `FeasibilityResults/` per release; evaluate a self-hosted or licensed Unity CI runner. |
 | 4 | Physics inputs are assumptions (tyre friction +/-40%, 30 N m torque cap, no suspension springs, locked four-bar joints). The 30 degree ramp currently flips the rover. | Project lead | Open | Measure per `docs/rover-measurement-guide.md`; keep every value in `assumed-data.md` with its source. |
 | 5 | Rover assets belong to the OSU Robotics Club; public visibility is not redistribution permission. | Project lead | Open | Keep meshes git-ignored; get written permission before any public release. |
-| 6 | Unity editor licence eligibility is unconfirmed. | Project lead | Open | Confirm terms and institutional arrangement before winter handoff; otherwise Gazebo fallback. |
+| 6 | The team uses the free Unity Personal licence; whether its terms allow this use is unchecked. | Project lead | Open | Read the current Unity editor terms and confirm before winter handoff; otherwise Gazebo fallback. |
 | 7 | Performance with sensors and a 10 minute run is untested; the reference computer is unrecorded. | Project lead | Open | Record the computer; run gate 6 once a camera sensor exists. |
 | 8 | Docs drift from code (they described a planning-only repo until 2026-12-06). | Quality owner | Mitigated | `tests/test_repo_status.py` and `doc_coverage.py` in CI; review docs in every pull request. |
 
@@ -22,7 +22,7 @@ Updated 2026-12-06. Owners are roles; replace with names where the board lists t
 
 | Item | Who asked | When asked | Status |
 | --- | --- | --- | --- |
-| Production target approval (local Unity + ROS 2 demo on a designated workstation, fall week 10) | Project Manager | Planned by 2026-11-15; *date and mentor reply not recorded. TBD* | Pending confirmation |
-| Written permission from the OSU Robotics Club for any public release of rover assets | Project lead | Not yet requested | Needed only for public release |
-| Unity editor licence eligibility | Project lead | Not yet requested | Open |
+| Production target approval (local Unity + ROS 2 demo on a designated workstation, fall week 10). The team has no mentor; the approver is the project partner, Jared A. Northrop | Project Manager | Partner saw the prototype at the club presentation on 2026-11-28; explicit agreement to the target not yet asked | Pending confirmation |
+| Written permission from the OSU Robotics Club for any distribution of a build containing the rover meshes (needed even for private testers). The partner has no formal club role, so ask him who can give it | Project lead | Not yet requested | Open |
+| Unity editor licence eligibility. The team uses the free Unity Personal licence; eligibility under its terms for this use is unchecked | Project lead | Not yet checked | Open |
 | Second teammate reproduces setup (RFC gate 1) | Project lead | Not yet requested | Open |

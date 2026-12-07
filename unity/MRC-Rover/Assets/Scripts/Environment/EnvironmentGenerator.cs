@@ -46,6 +46,12 @@ namespace MRC.Environment
         /// <summary>Arm pose the rover spawns in: empty = the manifest's start_arm_pose (stow for the OSU rover), "none" = the zero pose, or a pose name.</summary>
         [Tooltip("Arm pose the rover spawns in: empty = the manifest's start_arm_pose (stow for the OSU rover), \"none\" = the zero pose, or a pose name.")]
         public string startArmPose = "";
+        /// <summary>Rover prefab baked into a standalone build (set by BuildStandalone). Empty in the editor, which loads it from Assets/Robots/&lt;robotVariant&gt;/.</summary>
+        [Tooltip("Rover prefab baked into a standalone build (set by BuildStandalone). Empty in the editor, which loads it from Assets/Robots/<robotVariant>/.")]
+        public GameObject robotPrefab;
+        /// <summary>Pipeline manifest.json of the baked-in rover (set by BuildStandalone together with robotPrefab).</summary>
+        [Tooltip("Pipeline manifest.json of the baked-in rover (set by BuildStandalone together with robotPrefab).")]
+        public TextAsset robotManifest;
 
         /// <summary>Physics step of the scene: 0.01 s (100 Hz).</summary>
         public const float FixedTimestep = 0.01f;
@@ -120,9 +126,11 @@ namespace MRC.Environment
         /// <summary>Load the imported rover (prefab + manifest) from Assets/Robots/&lt;robotVariant&gt;/, place it on the start pad, and add driving, camera, HUD and optionally ROS.</summary>
         void SpawnRover()
         {
-            GameObject prefab = null;
-            JObject manifest = null;
+            GameObject prefab = robotPrefab;
+            JObject manifest = robotManifest != null ? JObject.Parse(robotManifest.text) : null;
 #if UNITY_EDITOR
+            if (prefab == null || manifest == null)
+            {
             string folder = $"Assets/Robots/{robotVariant}";
             prefab = UnityEditor.AssetDatabase.FindAssets("t:Prefab", new[] { folder })
                 .Select(UnityEditor.AssetDatabase.GUIDToAssetPath)
@@ -131,6 +139,7 @@ namespace MRC.Environment
                 .FirstOrDefault();
             var manifestAsset = UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>($"{folder}/manifest.json");
             if (manifestAsset != null) manifest = JObject.Parse(manifestAsset.text);
+            }
 #endif
             if (prefab == null || manifest == null)
             {

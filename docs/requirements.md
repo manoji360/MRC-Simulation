@@ -2,7 +2,7 @@
 
 ## Problem statement
 
-University rover teams find autonomy bugs late, during field trials. We are building a simulation environment where a team can drive a simulated version of their rover through a ROS 2 interface, on realistic terrain, before field testing. The first user is the OSU Robotics Club and its rover URDF. We build the environment and its interfaces; we do not build or judge navigation algorithms.
+University rover teams find autonomy bugs late, during field trials. We are building a simulation environment where a team can drive a simulated version of their rover through a ROS 2 interface, on realistic terrain, before field testing. The first user is the OSU Robotics Club and its rover URDF. We build the environment and its interfaces; we do not build or judge navigation algorithms. The project partner, Jared A. Northrop of the OSU Robotics Club, suggests and sets the requirements, and they are adjusted as the project progresses.
 
 ## Functional requirements
 
@@ -30,7 +30,7 @@ University rover teams find autonomy bugs late, during field trials. We are buil
 
 - **Rover assets.** The URDF and meshes belong to the OSU Robotics Club. They stay out of git; a public release needs the club's written permission.
 - **Unity limits.** 65,535 vertices per mesh (16-bit indices) and 64 links per articulation. The rover has 9 oversized meshes and 55 links, so the pipeline must split and collapse.
-- **Unity licence.** Editor eligibility is unconfirmed; failure makes Gazebo the fallback.
+- **Unity licence.** The team uses the free Unity Personal licence. Eligibility for this use is unchecked; failure makes Gazebo the fallback.
 - **Platform.** Unity 6000.3.28f1 on Windows; ROS 2 Jazzy on Ubuntu 24.04 under WSL2 with mirrored networking. The bridge listens on `127.0.0.1:10000` only.
 - **Data.** Terrain is procedural, not survey data. Many physics inputs are assumptions ([assumed-data.md](assumed-data.md)).
 - **Timeline.** Working simulator by the end of winter term 2027; walking skeleton deployed by fall week 10.
