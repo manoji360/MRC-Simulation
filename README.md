@@ -2,7 +2,7 @@
 
 A Unity-based simulation environment where university rover teams can test autonomy software before field trials. We build the environment: terrain, a drivable rover, and ROS 2 command and feedback topics. We do not build the navigation algorithms. The first user is the Oregon State University Robotics Club, and the first rover is described by its public URDF (`Rover_2026_2027`).
 
-**Status: prototype, not yet a finished simulator.** The Unity physics prototype drives the OSU rover on a test course and a procedural Utah-desert terrain, and a ROS 2 node can drive it over a TCP bridge. The automated ROS 2 round trip (RFC 0001 gate 4) has **not yet** passed headless, sensors are **not yet** modelled, and many physics inputs are still assumptions (see [docs/assumed-data.md](docs/assumed-data.md)). Platform choice (Unity 6.3 LTS) is conditionally accepted in [RFC 0001](docs/rfcs/0001-simulation-platform.md).
+**Status: prototype, not yet a finished simulator.** The Unity physics prototype drives the OSU rover on a test course and a procedural Utah-desert terrain, and ROS 2 can drive it over a TCP bridge: the project lead has run the rover in Unity and driven it from ROS 2 (`make osu`, `/cmd_vel` in, `/odom` out) by hand (2026-12-06). That manual check is **not yet** an automated, recorded run (RFC 0001 gate 4), sensors are **not yet** modelled, and many physics inputs are still assumptions (see [docs/assumed-data.md](docs/assumed-data.md)). Platform choice (Unity 6.3 LTS) is conditionally accepted in [RFC 0001](docs/rfcs/0001-simulation-platform.md).
 
 ## What is in the repository
 
@@ -43,6 +43,6 @@ Needs Unity `6000.3.28f1` (Unity Hub), and for the ROS side WSL2 with Ubuntu 24.
 ## Known gaps
 
 - Setup has not yet been reproduced by a second teammate (RFC gate 1).
-- Headless ROS 2 round trip has not yet passed (RFC gate 4); the last recorded run failed.
+- The ROS 2 round trip works when run by hand, but no automated headless run has passed and been recorded (RFC gate 4); the last recorded headless run, on Nov 17, failed.
 - CI runs only the Python tests. Unity PlayMode tests run on the lead's workstation, not in CI.
 - Tyre friction, wheel torque cap and suspension are assumptions awaiting measurement.

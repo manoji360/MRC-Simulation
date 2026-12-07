@@ -11,7 +11,7 @@ University rover teams find autonomy bugs late, during field trials. We are buil
 2. The rover shall be drivable on a test course and desert terrain with realistic drive limits.
    - Acceptance: settles on ground, drives straight within 30% of the commanded distance, crosses the 10 and 20 degree ramps, steps, rubble and rough ground.
 3. Autonomy software shall command the rover and read its state through ROS 2 topics only.
-   - Acceptance (RFC gate 4): a scripted `/cmd_vel` moves the rover, silence stops it, and `/odom` arrives with agreed types, frames and timestamps, verified by a headless run. **Not yet met.**
+   - Acceptance (RFC gate 4): a scripted `/cmd_vel` moves the rover, silence stops it, and `/odom` arrives with agreed types, frames and timestamps, verified by a headless run. **Partly met:** the project lead verified this by hand on 2026-12-06 (`make osu` against the Unity scene, commands in, odometry out). No automated headless run has passed and been recorded yet.
 4. A removed or broken stream shall be reported as a failure, not passed silently.
    - Acceptance: missing ROS connection fails the test; rover stops after 0.5 s without `/cmd_vel`.
 5. A teammate other than the lead shall be able to set up and extend the scene from the written instructions.

@@ -40,7 +40,7 @@ Interface (documented in [ros2/README.md](../ros2/README.md)): `/cmd_vel` (`Twis
 
 ## Key design choices
 
-- **Unity over Gazebo (conditional).** Chosen after a measured prototype (Nov 8 to 22): 0.0 mm pose error over 55 links, mass exact, drive-straight drift 0.21 degrees, 50.6 times real time physics. Gazebo Harmonic remains the fallback if the TCP bridge fails gate 4. See the RFC for the gate table.
+- **Unity over Gazebo (conditional).** Chosen after a measured prototype (Nov 8 to 22): 0.0 mm pose error over 55 links, mass exact, drive-straight drift 0.21 degrees, 50.6 times real time physics. Gazebo Harmonic remains the fallback if the TCP bridge cannot pass gate 4 in an automated run. See the RFC for the gate table.
 - **Keep the pipeline, replace nothing in the source URDF.** Unity limits (65,535 vertices per mesh, 64 links per articulation) are met by splitting meshes and collapsing frame-only links in a prepared copy. Decision: keep the pipeline engine-independent so it survives an engine switch. Details in [urdf-pipeline/design.md](../urdf-pipeline/design.md).
 - **URDF inertia used as exported.** A mesh-derived replacement was tried and reverted (commit `1b86c7c`); the real problem was the centre of mass.
 - **Nothing generated is committed.** The scene is built from code at Play time, and rover meshes are git-ignored because they belong to the club.
@@ -49,7 +49,7 @@ Interface (documented in [ros2/README.md](../ros2/README.md)): `/cmd_vel` (`Twis
 
 ## Deployment and runtime target
 
-**Production target.** The walking skeleton is the thinnest end-to-end slice: a prepared OSU rover driven in Unity by a scripted ROS 2 command stream, with odometry returned. "Deployed" means it runs from a named commit on a designated Windows workstation (Unity 6.3 LTS, plus WSL2 with ROS 2 Jazzy), started from the written instructions in [README.md](../README.md) and [ros2/README.md](../ros2/README.md), with the headless check `unity/run_ros_demo.ps1` reporting pass. No cloud hosting or public web deployment is planned, because the OSU rover assets cannot be redistributed without club permission. Target date: fall week 10.
+**Production target.** The walking skeleton is the thinnest end-to-end slice: a prepared OSU rover driven in Unity by a scripted ROS 2 command stream, with odometry returned. **Status (2026-12-06):** the skeleton runs. The project lead has driven the Unity rover from ROS 2 by hand (`make osu` in WSL2, Unity scene in Play mode), with `/cmd_vel` in and `/odom` out. The agreed meaning of "deployed" is that it runs from a named commit on a designated Windows workstation (Unity 6.3 LTS, plus WSL2 with ROS 2 Jazzy), started from the written instructions in [README.md](../README.md) and [ros2/README.md](../ros2/README.md). Still open: a recorded run (the headless check `unity/run_ros_demo.ps1`, or a short screen recording) and a run by someone outside the team. No cloud hosting or public web deployment is planned, because the OSU rover assets cannot be redistributed without club permission. Target date: fall week 10.
 
 **Owner of the infrastructure.** Manoji Kumaar (project lead) owns the workstation, the Unity licence session and the WSL2 setup. *TBD: record the second teammate who will reproduce setup (RFC gate 1).*
 
@@ -66,7 +66,7 @@ Interface (documented in [ros2/README.md](../ros2/README.md)): `/cmd_vel` (`Twis
 
 ## Open technical questions
 
-- Why did the Nov 17 headless ROS run never connect to the endpoint, and does it pass now (gate 4)?
+- Why did the Nov 17 headless ROS run never connect to the endpoint when the manual run works, and does `unity/run_ros_demo.ps1` pass now (gate 4)?
 - Can the agreed scene with sensors run 10 minutes at real time on a recorded computer (gate 6)?
 - Is the locked four-bar reading of the suspension right for the physical rover?
 - Is Unity Personal eligible for this use, or do we need another licence?

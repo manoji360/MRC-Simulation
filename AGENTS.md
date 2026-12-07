@@ -4,11 +4,11 @@ This repository is in its initial planning stage. Use [CONTRIBUTING.md](CONTRIBU
 
 ## Current project status
 
-A Unity 6.3 LTS prototype exists: a URDF preparation pipeline (`urdf-pipeline/`), a Unity project with the OSU rover, test course and desert (`unity/MRC-Rover/`), and ROS 2 Jazzy packages (`ros2/`). It is not a finished simulator: the headless ROS 2 round trip (RFC 0001 gate 4) has not yet passed, there are no sensors, and many physics values are assumptions. See [docs/rfcs/0001-simulation-platform.md](docs/rfcs/0001-simulation-platform.md) and [docs/risks.md](docs/risks.md).
+A Unity 6.3 LTS prototype exists: a URDF preparation pipeline (`urdf-pipeline/`), a Unity project with the OSU rover, test course and desert (`unity/MRC-Rover/`), and ROS 2 Jazzy packages (`ros2/`). It is not a finished simulator: the ROS 2 round trip works by hand (`make osu` with the Unity scene) but no automated headless run has been recorded as passing (RFC 0001 gate 4), there are no sensors, and many physics values are assumptions. See [docs/rfcs/0001-simulation-platform.md](docs/rfcs/0001-simulation-platform.md) and [docs/risks.md](docs/risks.md).
 
 ## Tooling and runtime direction
 
-Unity is the simulation platform (conditionally accepted); ROS 2 Jazzy under WSL2 is the interface. Gazebo Harmonic is only the fallback if gate 4 fails. Every Python and C# symbol needs a description (`tools/doc_coverage.py` runs in CI). Never commit OSU rover meshes.
+Unity is the simulation platform (conditionally accepted); ROS 2 Jazzy under WSL2 is the interface. Gazebo Harmonic is only the fallback if the bridge cannot pass gate 4 in an automated run. Every Python and C# symbol needs a description (`tools/doc_coverage.py` runs in CI). Never commit OSU rover meshes.
 
 ## Required files
 
