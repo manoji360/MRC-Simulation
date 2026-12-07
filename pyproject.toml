@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "mrc-simulation"
 version = "0.1.0"
-description = "Startup-phase repository for the Unity-first Mars rover simulation project"
+description = "Unity-based Mars rover simulation environment with a URDF preparation pipeline and ROS 2 interface"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "MRC Simulation Team" }]
@@ -14,5 +14,12 @@ license = { text = "MIT" }
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
 
+[project.scripts]
+mrc-urdf = "urdf_pipeline.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["urdf-pipeline"]
+include = ["urdf_pipeline*"]
+
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "urdf-pipeline/tests", "ros2/src/mrc_waypoint_demo/test"]

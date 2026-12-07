@@ -1,10 +1,10 @@
 # Contributing Guide
 
-This repository is currently in the planning and setup phase. The project is not yet implementing a full rover system, and the work tracked here is focused on documenting the project direction, requirements, design decisions, risks, and contribution process.
+This repository holds a working Unity physics prototype of the OSU rover, a URDF preparation pipeline, and ROS 2 packages that drive the rover. It is not yet a finished simulator (see the status in [README.md](README.md)), so documentation must stay accurate about what works and what does not.
 
 ## Project direction
 
-The team has chosen a Unity-first approach for the prototype and simulation work. This means the repo may eventually contain Unity scenes, scripts, and tooling, but there is currently no active simulation implementation. Gazebo and ROS are intentionally not the lead runtime choice at this checkpoint.
+The simulation runs in Unity 6.3 LTS (conditionally accepted in [RFC 0001](docs/rfcs/0001-simulation-platform.md)). ROS 2 Jazzy is the interface that autonomy software uses, reached through a TCP bridge. Gazebo Harmonic is the named fallback if the bridge cannot pass its gate.
 
 ## Getting started
 
@@ -25,7 +25,7 @@ python -m pip install -e .[dev]
 pytest -q
 ```
 
-At this stage, the project is documentation-led and does not yet include a production runtime or game build.
+`pytest -q` covers the Python code only. Unity PlayMode tests and the ROS 2 launch demos need the tools listed in [unity/README.md](unity/README.md) and [ros2/README.md](ros2/README.md).
 
 ## Branching and workflow
 
@@ -81,15 +81,15 @@ Reference the relevant issue when applicable.
 
 ## Testing and validation
 
-This repository currently validates the planning and documentation scaffolding rather than a production simulation stack.
-
-Run the repository checks locally:
+Run the Python checks locally:
 
 ```bash
 pytest -q
 ```
 
-The CI workflow runs the same checks on pull requests and on pushes to `main`.
+This runs the URDF pipeline tests, the ROS controller tests, the repository-status checks and `tools/doc_coverage.py`. The last one requires a description (docstring or `/// <summary>`) on every Python and C# symbol, so new code needs documentation before CI passes.
+
+The CI workflow (`.github/workflows/ci.yml`) runs the same `pytest -q` on pull requests and on pushes to `main`. CI does not run Unity or ROS; for changes under `unity/` or `ros2/`, run the matching tests locally and say so in the pull request.
 
 ## Definition of done
 
@@ -101,8 +101,8 @@ A change is ready to merge when:
 - no secrets or restricted materials are committed
 - at least one teammate has reviewed the change
 
-This is intentionally a lightweight definition for the early-stage repository. Product-level simulation testing will be added when the project moves beyond the planning phase.
+Simulation-level tests (Unity PlayMode, ROS round trip) are run by the author before review and are not yet automated in CI. Closing that gap is tracked in [docs/risks.md](docs/risks.md).
 
 ## Contribution expectations
 
-All team members should contribute to the repository through clear, reviewable updates. The repository should stay consistent with the current project status: planning-oriented, well-documented, and easy for a new teammate to understand.
+All team members should contribute through clear, reviewable updates. Docs must match the code: do not claim a passing gate, a deployment or a measured value that has no result file or commit behind it. Never commit the OSU rover meshes or other restricted material.
