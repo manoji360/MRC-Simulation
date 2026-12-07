@@ -539,3 +539,34 @@ def joint_limits_block(robot: Robot, limits: dict | None) -> dict:
         entry["units_unity"] = "degrees" if scale != 1.0 else "metres"
         block[name] = entry
     return block
+
+
+def arm_poses_block(robot: Robot, poses: dict | None) -> dict:
+    """Named arm poses for Unity: pose -> {"joints": joint -> {value (rad or m), value_unity (degrees or m)},
+    "link_poses": link -> pose relative to the root (forward kinematics, same format as reference_poses)}.
+    link_poses lists only the links the pose moves, so Unity can check where the posed arm really ends up.
+    Every joint must be a moving joint of the robot and every value inside its URDF lower/upper limits."""
+    from .coordinates import pose_blocks_from_matrix
+    from .errors import PipelineError
+    from .kinematics import world_transforms
+
+    zero = world_transforms(robot)
+    block = {}
+    for pose, values in (poses or {}).items():
+        entry = {}
+        for name, value in values.items():
+            joint = robot.joints.get(name)
+            if joint is None or joint.type not in MOVABLE:
+                raise PipelineError(f"arm_poses['{pose}']: '{name}' is not a moving joint of this robot.")
+            limit = _limit(joint)
+            if joint.type != "continuous" and "lower" in limit and "upper" in limit \
+                    and not limit["lower"] - 1e-6 <= value <= limit["upper"] + 1e-6:
+                raise PipelineError(f"arm_poses['{pose}']: {name} = {value} is outside its URDF limits "
+                                    f"[{limit['lower']}, {limit['upper']}].")
+            scale = math.degrees(1.0) if joint.type in ("revolute", "continuous") else 1.0
+            entry[name] = {"value": value, "value_unity": round(value * scale, 6)}
+        posed = world_transforms(robot, values)
+        moved = {link: pose_blocks_from_matrix(t) for link, t in posed.items()
+                 if max(abs(t[i][j] - zero[link][i][j]) for i in range(3) for j in range(4)) > 1e-9}
+        block[pose] = {"joints": entry, "link_poses": moved}
+    return block

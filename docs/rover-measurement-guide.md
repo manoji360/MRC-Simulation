@@ -9,7 +9,7 @@ The simulation is only as accurate as its inputs. The URDF comes from a CAD expo
 | `urdf` / `cad` | taken from the URDF / CAD export: unverified |
 | `estimate` / `assumed` | educated guess: replace first |
 
-`mrc-urdf check … --config urdf-pipeline/config/osu_rover.json` lists every parameter that isn't yet `measured` or `rover_code`.
+`mrc-urdf check … --config urdf-pipeline/config/osu_rover.json` lists every parameter that isn't yet `measured` or `rover_code`. For the full list of assumptions, including the hard-coded model constants and environment settings outside this registry, see [assumed-data.md](assumed-data.md).
 
 ## Measurement priority
 Ranked by the sensitivity sweep (`unity/sensitivity_sweep.ps1`, November 2026). Each unmeasured parameter was run at the low and high end of its plausible range, and its effect on driving, terrain and arm results was measured. Measure in this order:
@@ -50,7 +50,7 @@ To try a value without editing the config, start Unity with an override, e.g. `-
 
 ### 1. Total mass and horizontal centre of mass: `total_mass_kg`, `center_of_mass_offset_m` [x, y]
 **Tools:** 6 bathroom or platform scales (or 3, one per bogie pair), level floor, tape measure.
-1. Put the rover in its test configuration (battery in, arm in its zero/stowed pose, as in the URDF).
+1. Put the rover in its test configuration: battery in, arm in its **zero pose** (every joint at 0, arm upright, as in the URDF and MoveIt's `home_pose`). Not the stowed (retract) pose: the pipeline applies `center_of_mass_offset_m` to the URDF's zero-pose centre of mass, and Unity moves the arm into `stow` itself.
 2. Put one scale under each wheel; check all wheels sit level (shim the scales if needed).
 3. Record each wheel's reading *Wᵢ* (kg). Total mass *M* = Σ *Wᵢ*.
 4. Centre of mass along the rover (*x*, forward) and across it (*y*, left), measured from the base origin:

@@ -40,6 +40,12 @@ namespace MRC.Environment
         /// <summary>Connect the rover to ROS 2 (ros2/README.md): /cmd_vel in, /odom out. Also enabled by the -ros command-line flag.</summary>
         [Tooltip("Connect the rover to ROS 2 (ros2/README.md): /cmd_vel in, /odom out. Also enabled by the -ros command-line flag.")]
         public bool enableRos = false;
+        /// <summary>Use the real OSU rover's drive interface (mrc_osu_autonomy): /drive_controller/cmd_vel (TwistStamped) in, /drive_controller/odom out. Also enabled by -ros-osu.</summary>
+        [Tooltip("Use the real OSU rover's drive interface (mrc_osu_autonomy): /drive_controller/cmd_vel (TwistStamped) in, /drive_controller/odom out. Also enabled by -ros-osu.")]
+        public bool rosOsuInterface = false;
+        /// <summary>Arm pose the rover spawns in: empty = the manifest's start_arm_pose (stow for the OSU rover), "none" = the zero pose, or a pose name.</summary>
+        [Tooltip("Arm pose the rover spawns in: empty = the manifest's start_arm_pose (stow for the OSU rover), \"none\" = the zero pose, or a pose name.")]
+        public string startArmPose = "";
 
         /// <summary>Physics step of the scene: 0.01 s (100 Hz).</summary>
         public const float FixedTimestep = 0.01f;
@@ -137,6 +143,12 @@ namespace MRC.Environment
             var rig = new RoverRig(manifest);
             rig.Spawn(prefab);
             rig.ConfigureDrives();
+            // Start with the arm retracted, as the real rover drives (manifest start_arm_pose), unless overridden.
+            // Precedence: -arm-pose <name> on the command line, then the Inspector field, then the manifest.
+            string pose = RosRoverBridge.ArmPoseFromCommandLine();
+            if (string.IsNullOrEmpty(pose)) pose = string.IsNullOrEmpty(startArmPose) ? rig.StartArmPose : startArmPose;
+            if (!string.IsNullOrEmpty(pose) && pose != "none" && !rig.SnapArmPose(pose))
+                Debug.LogWarning($"[Environment] No arm pose '{pose}' in the manifest; the arm starts in its zero pose.");
             rig.PlaceAt(Info.StartPad, 0f);
 
             var teleop = gameObject.AddComponent<RoverTeleop>();
@@ -147,7 +159,9 @@ namespace MRC.Environment
             if (enableRos || RosRoverBridge.RequestedOnCommandLine())
             {
                 teleop.Ros = gameObject.AddComponent<RosRoverBridge>();
+                if (rosOsuInterface || RosRoverBridge.OsuInterfaceRequested()) teleop.Ros.UseOsuInterface();
                 teleop.Ros.Init(rig, teleop);
+                gameObject.AddComponent<MissionPanel>().Init(teleop.Ros, rig, cam);   // M: give the ROS driver tasks
             }
             gameObject.AddComponent<RoverHud>().Teleop = teleop;
         }

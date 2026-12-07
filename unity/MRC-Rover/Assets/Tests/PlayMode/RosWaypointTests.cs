@@ -49,6 +49,7 @@ namespace MRC.Feasibility.Tests
 
                 host = new GameObject("RosRoverBridge");
                 var bridge = host.AddComponent<RosRoverBridge>();
+                if (RosRoverBridge.OsuInterfaceRequested()) bridge.UseOsuInterface();   // mrc_osu_autonomy launch
                 bridge.Init(rig);
 
                 float start = Time.time, firstCmd = float.NaN, lastSample = -1f;

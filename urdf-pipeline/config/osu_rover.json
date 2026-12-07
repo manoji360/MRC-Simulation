@@ -13,8 +13,8 @@
   "drive_limits": {
     "max_linear_speed_mps": 3.7,
     "max_angular_speed_radps": 4.0,
-    "max_linear_accel_mps2": 2.0,
-    "max_linear_decel_mps2": 2.0,
+    "max_linear_accel_mps2": 1.0,
+    "max_linear_decel_mps2": 1.0,
     "max_angular_accel_radps2": 2.0,
     "wheel_accel_rev_s2": 4.0,
     "controller_rate_hz": 30,
@@ -48,6 +48,27 @@
       "max_acceleration": 9.047787
     }
   },
+  "_arm_poses": "Named arm poses from Rover_2026_2027/software/ros_packages/rover2_arm/config/rover.srdf (MoveIt group_states 'home_pose' and 'stow'; rover_arm_control/pick_and_place.py uses the same stow values). home = every joint at zero, arm standing up. stow = the retract pose the rover drives in.",
+  "arm_poses": {
+    "home": {
+      "rover_arm_base_joint": 0.0,
+      "rover_arm_shoulder_joint": 0.0,
+      "rover_arm_elbow_pitch_joint": 0.0,
+      "rover_arm_elbow_roll_joint": 0.0,
+      "rover_arm_wrist_pitch_joint": 0.0,
+      "rover_arm_wrist_roll_joint": 0.0
+    },
+    "stow": {
+      "rover_arm_base_joint": 0.17453,
+      "rover_arm_shoulder_joint": 1.22173,
+      "rover_arm_elbow_pitch_joint": -2.61799,
+      "rover_arm_elbow_roll_joint": 0.0,
+      "rover_arm_wrist_pitch_joint": -0.17453,
+      "rover_arm_wrist_roll_joint": 0.0
+    }
+  },
+  "_start_arm_pose": "The rover starts with its arm retracted (stow), as it drives in competition.",
+  "start_arm_pose": "stow",
   "_physical_parameters": "Every physical number the simulation depends on, with where it came from. status: measured > rover_code > urdf > cad > estimate > assumed. When the rover is measured, replace value/status/source here (docs/rover-measurement-guide.md) and re-run prepare.",
   "physical_parameters": {
     "total_mass_kg": {
@@ -165,6 +186,14 @@
       "source": "URDF effort=100 on every arm joint (looks like a placeholder; ODrive limits are not in the repo)",
       "uncertainty": "unknown",
       "applies_to": "arm drive torque caps"
+    },
+    "arm_poses": {
+      "value": "see arm_poses",
+      "unit": "rad",
+      "status": "rover_code",
+      "source": "Rover_2026_2027/software/ros_packages/rover2_arm/config/rover.srdf group_states home_pose and stow",
+      "uncertainty": "exact (commanded angles; the real arm's tracking error is not modelled)",
+      "applies_to": "named arm poses and the start pose (stow)"
     },
     "imu_rate_hz": {
       "value": 10,

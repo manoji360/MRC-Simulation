@@ -148,11 +148,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d01b9823b6345134bbc034fb0692d4c6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: MRC.Environment::MRC.Environment.EnvironmentGenerator
-  robotVariant: default
+  robotVariant: tuned
   buildDesert: 1
   buildCourse: 1
   spawnRover: 1
   terrainSeed: 7
+  enableRos: 1
+  rosOsuInterface: 1
 --- !u!4 &453249986
 Transform:
   m_ObjectHideFlags: 0

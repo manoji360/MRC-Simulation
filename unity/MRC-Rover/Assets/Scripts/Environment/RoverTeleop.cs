@@ -11,7 +11,8 @@ namespace MRC.Environment
     ///   W/S or Up/Down  forward / reverse      A/D or Left/Right  turn (skid steer)
     ///   [ / ]           speed scale -/+        Space              stop (ramps down, like the real rover)
     ///   1-9             select arm joint       Q / E              move selected arm joint
-    ///   Z               arm to zero pose       R                  reset to the current start point
+    ///   Z               arm home (upright)     X                  arm stow (retract)
+    ///   R               reset to the current start point
     ///   T               next test lane         G                  desert start point
     /// </summary>
     public class RoverTeleop : MonoBehaviour
@@ -50,8 +51,6 @@ namespace MRC.Environment
         float maxSpeed;
         /// <summary>Top turn rate (rad/s): drive_limits.max_angular_speed_radps, or fallbackMaxTurnRate.</summary>
         float maxTurnRate;
-        /// <summary>Target angle (degrees) of each arm joint, moved by Q/E.</summary>
-        readonly Dictionary<string, float> armTargets = new Dictionary<string, float>();
         /// <summary>Lane the T key teleports to next.</summary>
         int laneIndex;
         /// <summary>Where R resets the rover to.</summary>
@@ -67,7 +66,6 @@ namespace MRC.Environment
             maxSpeed = rig.DriveControl.MaxLinearSpeed ?? fallbackMaxSpeed;
             maxTurnRate = rig.DriveControl.MaxAngularSpeed ?? fallbackMaxTurnRate;
             ArmJoints = rig.JointsWithRole("arm").Where(j => rig.JointBody(j) != null).ToList();
-            foreach (var joint in ArmJoints) armTargets[joint] = 0f;
             resetPoint = info.StartPad;
         }
 
@@ -96,11 +94,11 @@ namespace MRC.Environment
                 {
                     var drive = Rig.Joints[joint]["unity_drive"];
                     float lo = (float?)drive["lower_limit"] ?? -360f, hi = (float?)drive["upper_limit"] ?? 360f;
-                    armTargets[joint] = Mathf.Clamp(armTargets[joint] + delta, lo, hi);
-                    Rig.SetArmTarget(joint, armTargets[joint]);
+                    // Jog from where the arm is heading, so Q/E carry on from a pose (stow/home) too.
+                    Rig.SetArmTarget(joint, Mathf.Clamp(Rig.ArmTarget(joint) + delta, lo, hi));
                 }
-                if (kb.zKey.wasPressedThisFrame)
-                    foreach (var j in ArmJoints) { armTargets[j] = 0f; Rig.SetArmTarget(j, 0f); }
+                if (kb.zKey.wasPressedThisFrame) ArmHome();
+                if (kb.xKey.wasPressedThisFrame) ArmStow();
             }
 
             if (kb.rKey.wasPressedThisFrame) Teleport(resetPoint, resetYaw, Location);
@@ -119,6 +117,21 @@ namespace MRC.Environment
         {
             if (Rig == null) return;
             Rig.StepControllers(Time.fixedDeltaTime);   // drive chain, arm profiles, joint damping, linkages
+        }
+
+        /// <summary>Arm to the "home" pose (upright, every joint at zero); all zeros if the manifest has no home pose.</summary>
+        public void ArmHome()
+        {
+            if (!Rig.SetArmPose("home"))
+                foreach (var j in ArmJoints) Rig.SetArmTarget(j, 0f);
+        }
+
+        /// <summary>Retract the arm to the "stow" pose (what the rover drives in). False if the manifest has no stow pose.</summary>
+        public bool ArmStow()
+        {
+            if (Rig.SetArmPose("stow")) return true;
+            Debug.LogWarning("[Teleop] No 'stow' arm pose in the manifest (manifest.physics.arm_poses); re-run prepare with the current config.");
+            return false;
         }
 
         /// <summary>Move the rover to a point facing `yaw` (degrees), remember it for R, and stop the drive chain.</summary>

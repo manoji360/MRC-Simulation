@@ -44,6 +44,7 @@ PARAMETER_SPECS: dict[str, str] = {
     # arm
     "arm_joint_limits": "rad/s, rad/s^2",     # documents the joint_limits setting (values live there)
     "arm_max_torque_nm": "N*m",
+    "arm_poses": "rad",                       # documents the arm_poses setting (values live there)
     # sensors (used by the sensor simulation)
     "imu_rate_hz": "Hz", "gps_rate_hz": "Hz", "gps_noise_m": "m",
     "camera_rate_hz": "Hz", "camera_resolution": "px", "camera_hfov_rad": "rad",

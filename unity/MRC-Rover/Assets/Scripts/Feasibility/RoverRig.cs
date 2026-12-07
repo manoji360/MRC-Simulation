@@ -155,6 +155,7 @@ namespace MRC.Feasibility
                                            Parameters.Float("arm_accel_scale") ?? 1f);
             LoadCouplings();
             LoadSprings();
+            LoadArmPoses();
         }
 
         /// <summary>
@@ -294,6 +295,66 @@ namespace MRC.Feasibility
                 Vector3 unityAxis = Root.transform.InverseTransformDirection(JointAxisWorld(JointBody(spring.Joint)));
                 if (Vector3.Dot(urdfAxis, unityAxis) < 0f) spring.RestDegrees = -spring.RestDegrees;
                 Springs.Add(spring);
+            }
+        }
+
+        /// <summary>
+        /// Factor that turns a URDF joint angle into this joint's Unity drive angle: +1 normally, -1 if the joint
+        /// was imported the other way round. ROS -> Unity is a mirror (det -1), so a rotation axis converts as a
+        /// pseudovector: the URDF Importer sets the anchor axis to MINUS the converted URDF axis
+        /// (UrdfJointRevolute.AdjustMovement), and then Unity's jointPosition equals the URDF angle. So the normal
+        /// case is anchor axis . axis_unity_root = -1. Verified by ArmPoseTests (posed links vs forward kinematics).
+        /// Must be called while the robot is in its zero pose (Attach).
+        /// </summary>
+        float UrdfToUnityAngleSign(string joint)
+        {
+            Vector3 urdfAxis = AxisFromManifest(joint);
+            Vector3 unityAxis = Root.transform.InverseTransformDirection(JointAxisWorld(JointBody(joint)));
+            return Vector3.Dot(urdfAxis, unityAxis) > 0f ? -1f : 1f;
+        }
+
+        /// <summary>Per arm-pose joint: the dot product of its Unity anchor axis with axis_unity_root at the zero pose
+        /// (-1 = imported normally), for test reports.</summary>
+        public Dictionary<string, float> ArmPoseAxisDots { get; } = new Dictionary<string, float>();
+
+        /// <summary>Named arm poses (manifest.physics.arm_poses): pose -> joint -> Unity drive angle in degrees,
+        /// sign corrected for the importer's axes. Names are case-insensitive ("stow", "home").</summary>
+        public Dictionary<string, Dictionary<string, float>> ArmPoses { get; } =
+            new Dictionary<string, Dictionary<string, float>>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Arm joint -> +1 / -1: URDF angle times this is the Unity drive angle (-1 = the importer reversed the axis).</summary>
+        public Dictionary<string, float> ArmJointSigns { get; } = new Dictionary<string, float>();
+        /// <summary>The six arm joints in the order OSU's set_joint_angles and /joint_states use (base ... wrist roll).</summary>
+        public static readonly string[] OsuArmJoints =
+        {
+            "rover_arm_base_joint", "rover_arm_shoulder_joint", "rover_arm_elbow_pitch_joint",
+            "rover_arm_elbow_roll_joint", "rover_arm_wrist_pitch_joint", "rover_arm_wrist_roll_joint",
+        };
+        /// <summary>The pose the robot starts in (manifest.physics.start_arm_pose), or null for the zero pose.</summary>
+        public string StartArmPose => (string)Manifest["physics"]?["start_arm_pose"];
+
+        /// <summary>Read manifest.physics.arm_poses (URDF angles) into ArmPoses (Unity drive angles).</summary>
+        void LoadArmPoses()
+        {
+            ArmPoses.Clear();
+            ArmPoseAxisDots.Clear();
+            ArmJointSigns.Clear();
+            if (!(Manifest["physics"]?["arm_poses"] is JObject poses)) return;
+            foreach (var pose in poses.Properties())
+            {
+                var values = new Dictionary<string, float>();
+                if (!(pose.Value["joints"] is JObject joints)) continue;
+                foreach (var joint in joints.Properties())
+                {
+                    if (Joints[joint.Name] == null) continue;
+                    var body = JointBody(joint.Name);
+                    if (body == null || body.dofCount == 0) continue;   // removed or locked by the import
+                    float sign = UrdfToUnityAngleSign(joint.Name);
+                    ArmJointSigns[joint.Name] = sign;
+                    values[joint.Name] = ((float?)joint.Value["value_unity"] ?? 0f) * sign;
+                    ArmPoseAxisDots[joint.Name] = Vector3.Dot(AxisFromManifest(joint.Name),
+                        Root.transform.InverseTransformDirection(JointAxisWorld(body)));
+                }
+                ArmPoses[pose.Name] = values;
             }
         }
 
@@ -645,6 +706,77 @@ namespace MRC.Feasibility
             drive.target = degrees;
             body.xDrive = drive;
         }
+
+        /// <summary>Where an arm joint is heading (degrees): its profile target, or its drive target if unmanaged.</summary>
+        public float ArmTarget(string joint) =>
+            ArmControl != null && ArmControl.Manages(joint) ? ArmControl.Target(joint) : JointBody(joint).xDrive.target;
+
+        /// <summary>Move the arm to a named pose (e.g. "stow") along the real joint-limit profiles. False if there is no such pose.</summary>
+        public bool SetArmPose(string name)
+        {
+            if (string.IsNullOrEmpty(name) || !ArmPoses.TryGetValue(name, out var pose)) return false;
+            foreach (var kv in pose) SetArmTarget(kv.Key, kv.Value);
+            return true;
+        }
+
+        /// <summary>
+        /// Move the arm to joint angles in URDF radians, in OsuArmJoints order (OSU's set_joint_angles): clamped to each joint's
+        /// drive limits and moved along the real joint-limit profiles. False (and no motion) if the list has the wrong length or a non-finite value.
+        /// Joints the import removed or locked are skipped.
+        /// </summary>
+        public bool SetArmAnglesRad(IReadOnlyList<float> radians)
+        {
+            if (radians == null || radians.Count != OsuArmJoints.Length || radians.Any(r => !float.IsFinite(r))) return false;
+            for (int i = 0; i < OsuArmJoints.Length; i++)
+            {
+                string joint = OsuArmJoints[i];
+                if (!ArmJointSigns.TryGetValue(joint, out float sign)) continue;
+                var drive = Joints[joint]?["unity_drive"];
+                float lo = (float?)drive?["lower_limit"] ?? -360f, hi = (float?)drive?["upper_limit"] ?? 360f;
+                SetArmTarget(joint, Mathf.Clamp(radians[i] * Mathf.Rad2Deg * sign, lo, hi));
+            }
+            return true;
+        }
+
+        /// <summary>Current arm joint angles in URDF radians, in OsuArmJoints order (0 for removed or locked joints); what /joint_states reports.</summary>
+        public float[] ArmAnglesRad()
+        {
+            var result = new float[OsuArmJoints.Length];
+            for (int i = 0; i < result.Length; i++)
+                if (ArmJointSigns.TryGetValue(OsuArmJoints[i], out float sign) && JointBody(OsuArmJoints[i]) != null)
+                    result[i] = JointDegrees(OsuArmJoints[i]) * sign * Mathf.Deg2Rad;
+            return result;
+        }
+
+        /// <summary>
+        /// Put the arm in a named pose at once, at rest (no motion): for spawning, e.g. in the stowed pose.
+        /// Call after ConfigureDrives (which resets the arm targets to zero). False if there is no such pose.
+        /// </summary>
+        public bool SnapArmPose(string name)
+        {
+            if (string.IsNullOrEmpty(name) || !ArmPoses.TryGetValue(name, out var pose)) return false;
+            foreach (var kv in pose)
+            {
+                var body = JointBody(kv.Key);
+                body.jointPosition = new ArticulationReducedSpace(kv.Value * Mathf.Deg2Rad);
+                body.jointVelocity = new ArticulationReducedSpace(0f);
+                var drive = body.xDrive;
+                drive.target = kv.Value;
+                drive.targetVelocity = 0f;
+                body.xDrive = drive;
+                if (ArmControl != null && ArmControl.Manages(kv.Key)) ArmControl.SnapTo(kv.Key, kv.Value);
+            }
+            return true;
+        }
+
+        /// <summary>The named pose the arm is commanded to (its targets match the pose), or null after a manual jog.</summary>
+        public string CurrentArmPose() =>
+            ArmPoses.FirstOrDefault(p => p.Value.All(kv => Mathf.Abs(ArmTarget(kv.Key) - kv.Value) < 0.01f)).Key;
+
+        /// <summary>True once every profiled joint of the pose has finished its move (the drives may still be settling).</summary>
+        public bool ArmPoseReached(string name) =>
+            ArmPoses.TryGetValue(name ?? "", out var pose)
+            && pose.Keys.All(j => ArmControl == null || !ArmControl.Manages(j) || ArmControl.Arrived(j));
 
         /// <summary>Joint position of a 1-DOF joint, in degrees (Unity stores radians).</summary>
         public float JointDegrees(string joint)

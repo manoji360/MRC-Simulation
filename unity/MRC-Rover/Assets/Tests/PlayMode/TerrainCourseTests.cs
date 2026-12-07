@@ -15,8 +15,22 @@ namespace MRC.Feasibility.Tests
     {
         /// <summary>Physics step: 0.01 s unless -dt is given.</summary>
         static readonly float Dt = PhysicsTuning.Timestep;
-        /// <summary>Driving speed on the course and in the desert (m/s).</summary>
-        const float Speed = 0.5f;               // m/s
+        /// <summary>Default driving speed on the course and in the desert (m/s).</summary>
+        const float DefaultSpeed = 0.5f;
+        /// <summary>Driving speed (m/s): DefaultSpeed, or `-speed X` on the command line (results then go to terrain_X.Xmps.json).</summary>
+        static readonly float Speed = CommandLineSpeed() ?? DefaultSpeed;
+        /// <summary>Result file: terrain.json at the default speed, terrain_X.Xmps.json otherwise (the baseline is kept).</summary>
+        static string ResultFile => Mathf.Approximately(Speed, DefaultSpeed) ? "terrain.json"
+            : string.Format(System.Globalization.CultureInfo.InvariantCulture, "terrain_{0:0.0}mps.json", Speed);
+
+        /// <summary>Value of `-speed X` on the command line, if any.</summary>
+        static float? CommandLineSpeed()
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            int i = System.Array.FindIndex(args, a => string.Equals(a, "-speed", System.StringComparison.OrdinalIgnoreCase));
+            return i >= 0 && i + 1 < args.Length && float.TryParse(args[i + 1], System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out float v) && v > 0f ? v : (float?)null;
+        }
         /// <summary>Longest a lane may take (s); 20 m at 0.5 m/s is 40 s.</summary>
         const float LaneTimeout = 60f;          // s (20 m at 0.5 m/s is 40 s; slack for slow obstacles)
         /// <summary>How long the desert run drives (s).</summary>
@@ -59,7 +73,7 @@ namespace MRC.Feasibility.Tests
         [OneTimeTearDown]
         public void SaveResults()
         {
-            if (results != null) FeasibilityPaths.WriteResult(variant, "terrain.json", results);
+            if (results != null) FeasibilityPaths.WriteResult(variant, ResultFile, results);
         }
 
         /// <summary>Before each test: manual physics stepping and a fresh course + desert.</summary>
@@ -94,12 +108,17 @@ namespace MRC.Feasibility.Tests
             AssertStable(run);
         }
 
-        /// <summary>Drive east across the desert from DesertStart for DesertSeconds and record the run.</summary>
+        /// <summary>
+        /// Drive east across the desert from DesertStart for DesertSeconds, stopping 10 m before the terrain's
+        /// east edge (beyond it there is no ground collider: faster runs used to drive off the world and "flip").
+        /// </summary>
         [Test]
         public void DesertTraverse()
         {
             var info = EnvironmentGenerator.Build(world.transform, desert: true, course: true);
-            var run = DriveStraight(info.DesertStart, 90f, float.PositiveInfinity, DesertSeconds);
+            float edgeX = info.Terrain.transform.position.x + info.Terrain.terrainData.size.x;
+            float goal = edgeX - info.DesertStart.x - 10f;
+            var run = DriveStraight(info.DesertStart, 90f, goal, DesertSeconds);
             results["desert"] = run;
             AssertStable(run);
         }

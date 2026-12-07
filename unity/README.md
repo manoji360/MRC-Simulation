@@ -82,7 +82,8 @@ Unity physics (Earth gravity, 100 Hz). The scene is almost empty: when you press
 | Keys | Action |
 | --- | --- |
 | W/S, A/D (or arrows) | Drive / turn (skid steer); Shift = faster; Space = stop |
-| 1–9, Q/E, Z | Select an arm joint, move it, return the arm home |
+| 1–9, Q/E, Z | Select an arm joint, move it, return the arm home (upright) |
+| X | Retract the arm to its stow pose (the rover spawns stowed; ROS: `/arm/named_pose`) |
 | T / G / R | Next test lane / Utah desert / reset to the current start |
 | Right mouse, scroll, C | Orbit, zoom, switch between chase and free camera; H hides the help |
 

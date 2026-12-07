@@ -19,6 +19,7 @@ def generate_launch_description() -> LaunchDescription:
         "ros_ip": ("0.0.0.0", "address the Unity TCP endpoint listens on (0.0.0.0 = all)"),
         "ros_port": ("10000", "TCP port Unity connects to (ROS Settings in Unity)"),
         "waypoints": ("[5.0, 0.0, 5.0, 5.0, 0.0, 5.0, 0.0, 0.0]", "flat x, y list in the odom frame (rover start = 0, 0)"),
+        "autostart": ("true", "drive `waypoints` at start; false = wait for a mission (Unity mission panel, M key)"),
         "max_speed": ("1.0", "m/s"),
         "max_turn": ("1.0", "rad/s"),
         "tolerance": ("0.3", "m"),
@@ -39,6 +40,7 @@ def generate_launch_description() -> LaunchDescription:
             # Launch values are parsed as YAML: "[5.0, 0.0]" becomes a float list, "1.0" a float.
             parameters=[{
                 "waypoints": cfg["waypoints"],
+                "autostart": ParameterValue(cfg["autostart"], value_type=bool),
                 "max_speed": cfg["max_speed"],
                 "max_turn": cfg["max_turn"],
                 "tolerance": cfg["tolerance"],

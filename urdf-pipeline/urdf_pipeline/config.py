@@ -78,6 +78,11 @@ class Config:
     # Real per-joint motion limits (e.g. MoveIt joint_limits.yaml): {"joint": {"max_velocity": rad/s, "max_acceleration": rad/s^2}}
     joint_limits: dict[str, dict] = field(default_factory=dict)
     """Real joint motion limits: joint -> {max_velocity rad/s, max_acceleration rad/s^2}."""
+    # Named arm poses (e.g. MoveIt SRDF group_state): {"stow": {"joint": rad (or m), ...}}
+    arm_poses: dict[str, dict[str, float]] = field(default_factory=dict)
+    """Named arm poses: pose name -> {joint name: position in rad (m for prismatic joints)}."""
+    start_arm_pose: str | None = None
+    """Arm pose the rover starts in (a name from arm_poses); None = the URDF zero pose."""
     # Every physical number the simulation depends on, with its source and certainty (see parameters.py).
     physical_parameters: dict[str, dict] = field(default_factory=dict)
     """Physical-parameter registry: name -> {value, unit, status, source, uncertainty, applies_to} (see parameters.py)."""
@@ -160,6 +165,15 @@ class Config:
             if (not isinstance(spec, dict) or set(spec) - {"max_velocity", "max_acceleration"}
                     or not all(isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 for v in spec.values())):
                 fail(f'joint_limits["{name}"] must look like {{"max_velocity": 0.5, "max_acceleration": 2.0}} (positive, rad/s and rad/s^2).')
+        if not isinstance(self.arm_poses, dict):
+            fail('arm_poses must map pose names to {"joint_name": radians, ...}, e.g. {"stow": {"shoulder_joint": 1.2}}.')
+        for pose, values in self.arm_poses.items():
+            if (not isinstance(values, dict) or not values
+                    or not all(isinstance(j, str) and number(v) for j, v in values.items())):
+                fail(f'arm_poses["{pose}"] must map joint names to positions in radians, e.g. {{"shoulder_joint": 1.2}}.')
+        if self.start_arm_pose is not None and self.start_arm_pose not in self.arm_poses:
+            fail(f"start_arm_pose must be null or one of the arm_poses ({', '.join(self.arm_poses) or 'none defined'}); "
+                 f"got {self.start_arm_pose!r}.")
         from .parameters import check_parameters
         check_parameters(self.physical_parameters)
         roles = ("wheel", "suspension", "arm", "passive")
@@ -257,6 +271,12 @@ EXAMPLE_CONFIG = {
     "_joint_limits": "Optional: real joint speed/acceleration limits (rad/s, rad/s^2), e.g. from MoveIt joint_limits.yaml. "
                      "Unity moves those joints along a trapezoidal profile within them.",
     "joint_limits": {},
+    "_arm_poses": "Optional: named arm poses in radians (metres for prismatic joints), e.g. MoveIt SRDF group_states: "
+                  "{\"stow\": {\"shoulder_joint\": 1.22, \"elbow_joint\": -2.62}}. Unity can move the arm to them by name "
+                  "(keys, ROS /arm/named_pose).",
+    "arm_poses": {},
+    "_start_arm_pose": "Optional: the arm pose (a name from arm_poses) the rover starts in; null = the URDF zero pose.",
+    "start_arm_pose": None,
     "_physical_parameters": "Optional: every physical number with its source, e.g. {\"total_mass_kg\": {\"value\": 50.6, "
                             "\"unit\": \"kg\", \"status\": \"measured\", \"source\": \"wheel scales 2026-11-20\", "
                             "\"uncertainty\": \"±0.2 kg\", \"applies_to\": \"all link masses\"}}. status: measured, "

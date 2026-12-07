@@ -8,7 +8,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from mrc_waypoint_demo.controller import (  # noqa: E402
-    WaypointController, parse_waypoints, wrap_angle, yaw_from_quaternion,
+    WaypointController, parse_command, parse_waypoints, wrap_angle, yaw_from_quaternion,
 )
 
 
@@ -50,3 +50,42 @@ def test_helpers():
     assert wrap_angle(3 * math.pi) == pytest.approx(math.pi)
     with pytest.raises(ValueError):
         parse_waypoints([1.0, 2.0, 3.0])
+
+
+def test_parse_command_accepts_mission_commands():
+    """/mission/command text: verbs are case/space tolerant; speed carries m/s."""
+    assert parse_command("stop") == ("stop", None)
+    assert parse_command("  Pause ") == ("pause", None)
+    assert parse_command("resume") == ("resume", None)
+    assert parse_command("speed 1.5") == ("speed", 1.5)
+
+
+@pytest.mark.parametrize("text", ["", "go", "speed", "speed fast", "speed -1", "speed 0", "speed nan", "stop now"])
+def test_parse_command_rejects_bad_input(text):
+    """Unknown verbs, missing/invalid speeds and stray arguments raise ValueError (the node logs and ignores them)."""
+    with pytest.raises(ValueError):
+        parse_command(text)
+
+
+def distance_to_segment(p, a, b):
+    """Distance (m) from point p to the segment a-b."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)))
+    return math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)
+
+
+@pytest.mark.parametrize("speed", [1.0, 2.5])
+def test_stays_close_to_the_straight_legs(speed):
+    """With the drive chain's acceleration limits the rover stays within 0.3 m of each leg (outside the arrival
+    radius of the waypoints): it slows down for corners and does not drive until it faces the leg."""
+    waypoints = [(5.0, 0.0), (5.0, 5.0), (0.0, 5.0)]
+    c = WaypointController(waypoints, max_speed=speed)
+    corners = [(0.0, 0.0)] + waypoints
+    worst = 0.0
+    for x, y in simulate(c):
+        near_corner = min(math.hypot(x - cx, y - cy) for cx, cy in corners) < 0.6
+        leg = min(distance_to_segment((x, y), corners[i], corners[i + 1]) for i in range(len(waypoints)))
+        if not near_corner:
+            worst = max(worst, leg)
+    assert c.finished
+    assert worst < 0.3

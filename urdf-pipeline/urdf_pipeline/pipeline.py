@@ -23,7 +23,7 @@ from .meshes import chunk_uri, companion_files, is_absolute, mesh_uses, output_k
 from .model import Robot
 from .parse import element_to_string, load_urdf, validate, write_urdf
 from .parameters import apply_mass_adjustment, fidelity_rows, mass_adjustment, parameters_block
-from .physics import drive_limits_block, joint_couplings, joint_limits_block, joint_springs, locked_joints, physics_block, unlimited_wheels, physics_issues, total_mass
+from .physics import arm_poses_block, drive_limits_block,joint_couplings, joint_limits_block, joint_springs, locked_joints, physics_block, unlimited_wheels, physics_issues, total_mass
 from .mass_properties import PLAUSIBLE_RATIO, inertia_plausibility, replace_inertia
 from .split import build_part_robots, plan_split, single_part_plan
 from .stl import read_stl, triangle_count, write_stl
@@ -457,6 +457,8 @@ def prepare(urdf_path: str | Path, out_dir: str | Path, config: Config | None = 
             "locked_joints": locked_joints(original, config.locked_joints),
             "drive_limits": drive_limits_block(config.drive_limits),
             "joint_limits": joint_limits_block(original, config.joint_limits),
+            "arm_poses": arm_poses_block(original, config.arm_poses),
+            "start_arm_pose": config.start_arm_pose,
             "parameters": parameters_block(config.physical_parameters),
             "inertia_check": {name: {k: v for k, v in info.items() if k != "mesh_inertia_about_centroid"}
                               for name, info in inertia_check.items()},

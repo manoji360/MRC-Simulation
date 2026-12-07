@@ -6,13 +6,19 @@
   1. In WSL (once):   bash ros2/setup_ros2_bridge.sh
   2. In WSL:          source ~/mrc_ros_ws/install/setup.bash
                       ros2 launch mrc_waypoint_demo waypoint_demo.launch.py
-  3. In Windows:      powershell -ExecutionPolicy Bypass -File unity\run_ros_demo.ps1
+                      (or: ros2 launch mrc_osu_autonomy osu_autonomy.launch.py, then add -Osu below)
+  3. In Windows:      powershell -ExecutionPolicy Bypass -File unity\run_ros_demo.ps1 [-Osu]
+  -Osu: the rover uses the real OSU drive-controller topics (/drive_controller/cmd_vel, /drive_controller/odom).
+  -ArmPose stow|home|none: the arm pose the rover spawns in (default: stow, from the manifest).
   Unity runs headless (batch mode) with the imported robot (default variant: tuned) and must be closed.
   Results: unity/MRC-Rover/FeasibilityResults/<variant>/ros.json
 #>
 param(
     [string]$Variant = "tuned",
-    [string]$UnityPath
+    [string]$UnityPath,
+    [switch]$Osu,
+    [ValidateSet("", "stow", "home", "none")]
+    [string]$ArmPose = ""   # arm pose the rover spawns in; "" = the manifest's start_arm_pose (stow), none = zero pose
 )
 $ErrorActionPreference = "Stop"
 $project = Join-Path $PSScriptRoot "MRC-Rover"
@@ -31,6 +37,8 @@ $log = Join-Path $out "ros_tests.log"
 Write-Host "Running the ROS waypoint test in Unity (needs the ROS 2 launch running in WSL)..."
 $unityArgs = @("-batchmode", "-nographics", "-projectPath", "`"$project`"", "-runTests", "-testPlatform", "PlayMode",
                "-testFilter", "RosWaypointTests", "-testResults", "`"$xml`"", "-variant", $Variant, "-ros", "-logFile", "`"$log`"")
+if ($Osu) { $unityArgs += "-ros-osu" }
+if ($ArmPose) { $unityArgs += @("-arm-pose", $ArmPose) }
 Start-Process -FilePath $UnityPath -ArgumentList $unityArgs -Wait -NoNewWindow
 
 $json = Join-Path $out "ros.json"

@@ -10,7 +10,7 @@ from urdf_pipeline.errors import PipelineError
 from urdf_pipeline.merge import rebuild
 from urdf_pipeline.parameters import fidelity_rows
 from urdf_pipeline.parse import parse_urdf_string
-from urdf_pipeline.physics import center_of_mass, joint_limits_block, total_mass
+from urdf_pipeline.physics import arm_poses_block, center_of_mass, joint_limits_block, total_mass
 from urdf_pipeline.pipeline import check, prepare
 
 
@@ -91,3 +91,44 @@ def test_joint_limits_block_converts_to_unity_degrees():
     assert block["j"]["max_acceleration_unity"] == pytest.approx(math.degrees(2.0))
     with pytest.raises(PipelineError, match="not a moving joint"):
         joint_limits_block(parse_urdf_string(text), {"nope": {"max_velocity": 1}})
+
+
+def test_arm_poses_block_converts_and_checks_limits():
+    """arm_poses are converted to Unity degrees; unknown joints and values outside the URDF limits are rejected."""
+    text = robot("r", [link("a", 1), link("b", 1), link("c", 1),
+                       joint("j", "revolute", "a", "b", limit='lower="-1" upper="1" effort="1" velocity="1"'),
+                       joint("k", "continuous", "b", "c")])
+    parsed = parse_urdf_string(text)
+    block = arm_poses_block(parsed, {"stow": {"j": 0.5, "k": 5.0}})
+    joints = block["stow"]["joints"]
+    assert joints["j"] == {"value": 0.5, "value_unity": pytest.approx(math.degrees(0.5))}
+    assert joints["k"]["value_unity"] == pytest.approx(math.degrees(5.0))   # continuous: no range check
+    # Only links the pose moves are listed (b and c turn about their joints; the root a does not move).
+    assert set(block["stow"]["link_poses"]) == {"b", "c"}
+    assert block["stow"]["link_poses"]["b"]["unity"]["rotation_quaternion_xyzw"] != [0, 0, 0, 1]
+    assert arm_poses_block(parsed, {"home": {"j": 0.0}})["home"]["link_poses"] == {}
+    with pytest.raises(PipelineError, match="not a moving joint"):
+        arm_poses_block(parsed, {"stow": {"nope": 0.0}})
+    with pytest.raises(PipelineError, match="outside its URDF limits"):
+        arm_poses_block(parsed, {"stow": {"j": 1.5}})
+
+
+def test_arm_poses_config_validation():
+    """arm_poses must map joints to numbers; start_arm_pose must name one of them."""
+    Config(arm_poses={"stow": {"j": 0.5}}, start_arm_pose="stow").check()
+    with pytest.raises(PipelineError, match="arm_poses"):
+        Config(arm_poses={"stow": {"j": "up"}}).check()
+    with pytest.raises(PipelineError, match="arm_poses"):
+        Config(arm_poses={"stow": {}}).check()
+    with pytest.raises(PipelineError, match="start_arm_pose"):
+        Config(arm_poses={"stow": {"j": 0.5}}, start_arm_pose="tucked").check()
+
+
+def test_arm_poses_reach_the_manifest(tmp_path):
+    """prepare writes arm_poses and start_arm_pose into manifest.physics."""
+    urdf = write_rover_like(tmp_path / "in")
+    arm_joint = next(j.name for j in parse_urdf_string(urdf.read_text()).joints.values() if j.type == "revolute")
+    config = Config(arm_poses={"stow": {arm_joint: 0.0}}, start_arm_pose="stow")
+    physics = prepare(urdf, tmp_path / "out", config).manifest["physics"]
+    assert physics["arm_poses"]["stow"]["joints"][arm_joint]["value_unity"] == 0.0
+    assert physics["start_arm_pose"] == "stow"

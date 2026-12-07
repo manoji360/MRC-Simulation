@@ -78,6 +78,21 @@ namespace MRC.Feasibility
 
         /// <summary>Set where the joint should move to (degrees); it gets there along the profile.</summary>
         public void SetTarget(string joint, float degrees) => joints[joint].Target = degrees;
+        /// <summary>Where the joint is heading (degrees): the last SetTarget, or its position after Reset/SnapTo.</summary>
+        public float Target(string joint) => joints[joint].Target;
+        /// <summary>True once the joint's profile setpoint has reached its target and stopped.</summary>
+        public bool Arrived(string joint) => joints[joint].Position == joints[joint].Target && joints[joint].Velocity == 0f;
+
+        /// <summary>
+        /// The joint was just placed at `degrees` directly (RoverRig.SnapArmPose): hold it there at rest,
+        /// without a profile move.
+        /// </summary>
+        public void SnapTo(string joint, float degrees)
+        {
+            var js = joints[joint];
+            js.Position = js.Target = degrees;
+            js.Velocity = 0f;
+        }
 
         /// <summary>Advance every joint's setpoint by one physics step and write it to its drive.</summary>
         public void Step(float dt)

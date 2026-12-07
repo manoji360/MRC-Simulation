@@ -18,3 +18,6 @@ MRC-Rover/Assets/Robots.meta
 # Feasibility test results (generated)
 MRC-Rover/FeasibilityResults/
 MRC-Rover/TestResults*.xml
+
+# Videos from Unity Recorder (F9 in Play mode)
+MRC-Rover/[Rr]ecordings/
