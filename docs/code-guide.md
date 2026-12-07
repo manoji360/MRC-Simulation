@@ -254,7 +254,7 @@ This module is the physics knowledge of the pipeline: checks, plus every value t
 | `drive_limits` | `{}` | The real drive controller's limits: `max_linear_speed_mps`, `max_angular_speed_radps`, `max_linear_accel_mps2`, `max_linear_decel_mps2`, `max_angular_accel_radps2`, `wheel_accel_rev_s2`, `controller_rate_hz`, `controller_wheel_separation_m`, `controller_wheel_radius_m`. |
 
 **`config/osu_rover.json`** is the OSU rover's settings. Every value carries a `_note` saying where it came from:
-- `fix_inertia`: the URDF inertia is impossible on 15 links.
+- `fix_inertia`: `false`. The URDF inertia is impossible on 15 links, but replacing it was an overcorrection (the issue was the centre of mass), so it is left as exported.
 - `locked_joints`: the front "four-bar" bars meet at one bogie pin, so the links can't move.
 - `drive_limits`: from `rover_drive.yaml`, `joy_to_drive.py` and `drive_can_control.py`.
 

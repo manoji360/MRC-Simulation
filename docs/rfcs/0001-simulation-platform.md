@@ -61,7 +61,7 @@ The first draft treated the predecessor's "import-size restriction" as unexplain
 
 The pipeline (`urdf-pipeline`) solves both limits without editing the source files. It splits heavy meshes into chunks, can collapse frame-only links, and records every change in a manifest. Rebuilding the original URDF from that output is a self-check. We cannot prove that these limits are what stopped the previous team, but they would produce the reported symptom.
 
-The pipeline also found defects that would affect either engine. Of the URDF's 26 inertia tensors, 15 are physically impossible: larger than if all of a link's mass sat at its outer edge. All 26 were replaced with values computed from the collision meshes. Gazebo would have read the same faulty data.
+The pipeline also found defects that would affect either engine. Of the URDF's 26 inertia tensors, 15 are physically impossible: larger than if all of a link's mass sat at its outer edge. We tried replacing all 26 with values computed from the collision meshes, but the rover's actual problem turned out to be its centre of mass, so the simulation uses the URDF inertia as exported. Gazebo would read the same data.
 
 ### Performance and fidelity
 
@@ -142,7 +142,7 @@ AI tools did substantial work on this decision, so most of our checks are mechan
 1. Corrected the scope in the first draft: we build the environment, not the algorithms.
 2. Ran the feasibility, terrain, regression and arm-pose suites on the lead's own machine (the Unity logs record the lead's licence session) and read the result files.
 3. Made every prototype commit under the lead's own git account (six commits, November 8–19), so every AI-written change entered the branch through the lead.
-4. Chose which model simplifications to accept (locked four-bar joints, mesh-derived inertia, placeholder masses); each is recorded with its reason and source in `docs/assumed-data.md`.
+4. Chose which model simplifications to accept (locked four-bar joints, URDF inertia as exported, placeholder masses); each is recorded with its reason and source in `docs/assumed-data.md`.
 5. Watched the rover drive the course and desert in the editor, which exposed the 30° ramp flip and the instant-stop kickback that the drive-chain work later fixed.
 6. Reviewed every assumed value in `docs/assumed-data.md` and decided which to measure first.
 
