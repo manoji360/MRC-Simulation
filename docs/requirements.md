@@ -18,6 +18,8 @@ University rover teams find autonomy bugs late, during field trials. We are buil
    - Acceptance (RFC gates 1 and 7): second teammate launches the baseline and edits one obstacle. **Not yet met.**
 6. The repository shall have a CI safety net.
    - Acceptance: `pytest -q` (pipeline tests, ROS controller tests, repo checks, doc coverage) passes on every pull request and on `main`.
+7. The simulator shall provide a simulated camera whose images reach autonomy software over ROS 2 through the bridge, with noise built in so the data varies realistically. This is the project partner's next goal after the walking skeleton.
+   - Acceptance: to be agreed with the project partner. This work is in early planning: the noise types and values, and the camera's resolution and frame rate, are not decided. **Not yet met:** no camera exists.
 
 ## Non-functional requirements
 
@@ -33,13 +35,14 @@ University rover teams find autonomy bugs late, during field trials. We are buil
 - **Unity licence.** The team uses the free Unity Personal licence. Eligibility for this use is unchecked; failure makes Gazebo the fallback.
 - **Platform.** Unity 6000.3.28f1 on Windows; ROS 2 Jazzy on Ubuntu 24.04 under WSL2 with mirrored networking. The bridge listens on `127.0.0.1:10000` only.
 - **Data.** Terrain is procedural, not survey data. Many physics inputs are assumptions ([assumed-data.md](assumed-data.md)).
-- **Timeline.** Working simulator by the end of winter term 2027; walking skeleton deployed by fall week 10.
+- **Timeline.** Working simulator by the end of winter term 2027; walking skeleton deployed by fall week 10; a camera with noise is targeted for roughly early February 2027 (the partner's next goal).
 
 ## Success metrics
 
 - RFC 0001 gates 1 to 7 pass (currently: 2 and 3 passed, 5 partial, 1, 4, 6, 7 open).
 - Algorithm teams can drive the simulated rover through ROS 2 topics alone.
 - A teammate other than the lead can extend the scene.
+- A simulated camera's images, with noise, reach autonomy software over ROS 2 (target: winter term, roughly early February 2027; acceptance criteria not yet defined).
 
 ## Non-goals
 
@@ -49,6 +52,8 @@ University rover teams find autonomy bugs late, during field trials. We are buil
 
 ## Open questions
 
-- Which sensors are needed first, and which topics do algorithm teams expect?
+- Which noise types and values should the camera have (for example blur, brightness, dropped frames, latency)? Under discussion; the aim is realistic variance in the data.
+- What camera resolution and frame rate? Not decided: this work is in early planning.
+- Which sensors follow the camera (IMU, lidar), and which topics do algorithm teams expect?
 - Which computer is the recorded reference for the performance gate?
 - Is the club's written permission needed for a team-internal demo, or only for public release?
