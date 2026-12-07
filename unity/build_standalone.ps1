@@ -56,7 +56,7 @@ ROS 2 is optional: the build runs without it. To drive the rover from ROS 2, sta
 ros2/README.md of the repository (https://github.com/manoji360/MRC-Simulation) and run MRC-Rover.exe -ros (add -ros-osu for the OSU drive-controller topics)
 
 This build contains rover models owned by the OSU Robotics Club. Do not redistribute it.
-Tested so far only on the project lead's Windows 11 machine. Needs 64-bit Windows and a DirectX 11 or 12 GPU.
+Tested on Windows 11 (project lead) and Windows 10 (a roommate's PC). Needs 64-bit Windows and a DirectX 11 or 12 GPU.
 "@ | Set-Content (Join-Path $stage "README.txt") -Encoding utf8
 
 $zip = Join-Path $dist "$name.zip"
